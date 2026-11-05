@@ -35,6 +35,7 @@ import {
   Check,
   RotateCw,
   ExternalLink,
+  Swords,
 } from 'lucide-react';
 import { Restaurant, Category } from '../types';
 import { api } from '../services/api';
@@ -45,6 +46,7 @@ import { useLocation } from '../context/LocationContext';
 import { useHistory } from '../context/HistoryContext';
 import { SpinningWheel } from '../components/random/SpinningWheel';
 import { BANGSAEN_DISHES_DATASET } from '../data/bangsaenDishes';
+import { BattleFullscreenModal } from '../components/battle/BattleFullscreenModal';
 
 interface HomePageProps {
   setCurrentPage: (page: string) => void;
@@ -71,6 +73,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
   const [isSpinning, setIsSpinning] = useState<boolean>(false);
   const [hasRevealed, setHasRevealed] = useState<boolean>(false);
   const [recentPlaceIds, setRecentPlaceIds] = useState<string[]>([]);
+  const [showFullscreenBattle, setShowFullscreenBattle] = useState<boolean>(false);
   const [copiedAddress, setCopiedAddress] = useState<boolean>(false);
   const wheelSectionRef = React.useRef<HTMLDivElement>(null);
 
@@ -392,28 +395,25 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
             {/* Left Column: Headline & Quick Filter Station */}
             <div className="lg:col-span-6 flex flex-col justify-between space-y-4 sm:space-y-6 text-center lg:text-left">
               
-              {/* Standout Headline Block (No white background - prominent typography) */}
+              {/* Main Headline Block (Above the white box) */}
               <div className="space-y-3 sm:space-y-4">
                 {/* Tagline Pill */}
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500/10 via-brand-50 to-orange-50 border border-brand-300 text-brand-700 text-xs sm:text-sm font-extrabold shadow-xs">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cream border border-orange-200 text-brand-700 text-xs md:text-sm font-bold shadow-xs">
                   <Sparkles className="w-4 h-4 text-brand-500 animate-pulse" />
                   <span>กินไรดี บางแสน? • รวม 100 ร้านเด็ดรอบ ม.บูรพา</span>
                 </div>
 
-                {/* Main Headline - Bold, Big, Punchy */}
-                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-darkbrown font-thai tracking-tight leading-[1.15]">
+                {/* Main Headline */}
+                <h1 className="text-3xl sm:text-5xl lg:text-5xl font-extrabold text-darkbrown font-thai tracking-tight leading-tight">
                   วันนี้กินอะไรดี? <br />
-                  <span className="bg-gradient-to-r from-brand-600 via-amber-500 to-orange-500 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-brand-600 via-amber-500 to-brand-500 bg-clip-text text-transparent">
                     ให้เราช่วยสุ่มมื้ออร่อยให้คุณ
                   </span>
                 </h1>
 
-                {/* Subheadline with highlighted free pill */}
-                <p className="max-w-2xl mx-auto lg:mx-0 text-sm sm:text-base text-stone-700 leading-relaxed font-normal">
-                  เลิกเถียงกันในกลุ่ม สุ่มร้านเด็ดรอบหาดบางแสน หาดวอนนภา และรอบ ม.บูรพา พร้อมนำทาง Google Maps ทันที{' '}
-                  <span className="inline-block mt-1 sm:mt-0 font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-lg border border-emerald-300/80">
-                    ใช้งานได้ทันที ไม่ต้องสมัครสมาชิกหรือ Login!
-                  </span>
+                {/* Subheadline */}
+                <p className="max-w-2xl mx-auto lg:mx-0 text-sm sm:text-base text-stone-600 leading-relaxed font-normal">
+                  เลิกเถียงกันในกลุ่ม สุ่มร้านเด็ดรอบหาดบางแสน หาดวอนนภา และรอบ ม.บูรพา พร้อมนำทาง Google Maps ทันที <span className="font-bold text-emerald-600">ใช้งานได้ทันที ไม่ต้องสมัครสมาชิกหรือ Login!</span>
                 </p>
               </div>
 
@@ -761,9 +761,13 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                     <span>แตะปุ่มส้มตรงกลาง หรือปุ่มหมุนวงล้อเพื่อเริ่มสุ่ม</span>
                     <button
                       type="button"
-                      onClick={() => setCurrentPage('random')}
-                      className="text-brand-600 hover:underline font-bold flex items-center gap-1 cursor-pointer"
+                      onClick={() => {
+                        soundFX.playClick();
+                        setShowFullscreenBattle(true);
+                      }}
+                      className="text-brand-600 hover:text-brand-700 hover:underline font-bold flex items-center gap-1.5 cursor-pointer"
                     >
+                      <Swords className="w-3.5 h-3.5 text-brand-500" />
                       <span>โหมดดวล VS เต็มจอ</span>
                       <ArrowRight className="w-3 h-3" />
                     </button>
@@ -1315,6 +1319,14 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
           </button>
         </div>
       </section>
+
+      {/* Fullscreen VS Battle Arena Modal */}
+      <BattleFullscreenModal
+        isOpen={showFullscreenBattle}
+        onClose={() => setShowFullscreenBattle(false)}
+        restaurants={allRestaurants.length > 0 ? allRestaurants : wheelCandidates}
+        onViewDetails={onViewDetails}
+      />
 
     </div>
   );

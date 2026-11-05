@@ -44,6 +44,7 @@ import { soundFX } from '../services/sound';
 import { SpinningWheel } from '../components/random/SpinningWheel';
 import { getSignatureDishes, getRandomDish } from '../services/dishService';
 import { ShareCardModal } from '../components/restaurant/ShareCardModal';
+import { BattleFullscreenModal } from '../components/battle/BattleFullscreenModal';
 
 interface RandomPageProps {
   setCurrentPage: (page: string) => void;
@@ -66,7 +67,6 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
   const [isDishRolling, setIsDishRolling] = useState(false);
   const [showStoryModal, setShowStoryModal] = useState(false);
   const [showBattleModal, setShowBattleModal] = useState(false);
-  const [battlePair, setBattlePair] = useState<[Restaurant, Restaurant] | null>(null);
   const [isSpinning, setIsSpinning] = useState(false);
   const [recentPlaceIds, setRecentPlaceIds] = useState<string[]>([]);
   const [hasRevealed, setHasRevealed] = useState(false);
@@ -249,28 +249,8 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
   };
 
   const handleStartBattle = () => {
-    if (candidates.length < 2) return;
     soundFX.playDice();
-    const shuffled = [...candidates].sort(() => 0.5 - Math.random());
-    setBattlePair([shuffled[0], shuffled[1]]);
     setShowBattleModal(true);
-  };
-
-  const handleSelectBattleWinner = (winner: Restaurant) => {
-    soundFX.playWin();
-    try {
-      confetti({
-        particleCount: 120,
-        spread: 80,
-        origin: { y: 0.5 },
-      });
-    } catch {}
-    setSelectedWinner(winner);
-    setHasRevealed(true);
-    setShowBattleModal(false);
-    setTimeout(() => {
-      winnerCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 150);
   };
 
   const openGoogleMaps = (restaurant: Restaurant) => {
@@ -1569,105 +1549,13 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
         />
       )}
 
-      {/* Battle / VS Mode Modal (Side-by-side Decision Duel) */}
-      {showBattleModal && battlePair && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-darkbrown/80 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl relative border-2 border-amber-400 space-y-5">
-            <button
-              onClick={() => setShowBattleModal(false)}
-              className="absolute top-4 right-4 p-2 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="text-center space-y-1">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase">
-                <Swords className="w-4 h-4 text-amber-600" />
-                <span>VS Battle Mode</span>
-              </div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-darkbrown font-thai">
-                ดวล 2 ร้านตัดสินใจกับเพื่อน!
-              </h3>
-              <p className="text-xs text-stone-500">
-                แตะเลือกร้านที่คุณหรือเพื่อนในกลุ่มอยากกินที่สุดในมื้อนี้
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative">
-              {battlePair.map((rest, idx) => (
-                <div
-                  key={rest.restaurant_id}
-                  className="bg-stone-50 hover:bg-amber-50/50 rounded-2xl p-4 sm:p-5 border-2 border-stone-200 hover:border-amber-400 transition-all flex flex-col justify-between space-y-4 shadow-xs"
-                >
-                  <div className="space-y-3">
-                    <div className="relative h-32 rounded-xl overflow-hidden bg-stone-200">
-                      <img
-                        src={rest.photo_url || ''}
-                        alt={rest.name}
-                        className="w-full h-full object-cover"
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
-                      />
-                      <div className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-darkbrown/85 text-white text-[11px] font-bold">
-                        ผู้ท้าชิงที่ {idx + 1}
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-bold text-brand-600">{rest.category_name}</span>
-                        <div className="flex items-center gap-1 text-xs font-bold text-amber-500">
-                          <Star className="w-3.5 h-3.5 fill-current" />
-                          <span>{rest.rating.toFixed(1)}</span>
-                        </div>
-                      </div>
-                      <h4 className="text-base font-extrabold text-darkbrown font-thai mt-0.5 line-clamp-1">
-                        {rest.name}
-                      </h4>
-                      <p className="text-xs text-stone-500 mt-1 line-clamp-1">
-                        ห่าง {formatDistance(rest.distance_km)} • {rest.verified_price_min ? `${rest.verified_price_min}-${rest.verified_price_max} ฿` : 'ราคานักศึกษา'}
-                      </p>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl bg-white border border-amber-200/80 text-xs">
-                      <span className="text-stone-500 font-medium block text-[11px]">เมนูแนะนำ:</span>
-                      <span className="font-bold text-darkbrown">
-                        {getSignatureDishes(rest)[0] || 'อาหารจานโปรด'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => handleSelectBattleWinner(rest)}
-                    className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-brand-600 to-amber-600 hover:from-brand-700 hover:to-amber-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>โหวตร้านนี้ ({rest.name})</span>
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-stone-100 text-xs">
-              <button
-                onClick={handleStartBattle}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <RotateCw className="w-3.5 h-3.5" />
-                <span>สุ่มคู่อื่นใหม่</span>
-              </button>
-              <button
-                onClick={() => setShowBattleModal(false)}
-                className="text-stone-500 hover:text-darkbrown"
-              >
-                ยกเลิกกลับหน้าเดิม
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Fullscreen Battle / VS Mode Modal (Side-by-side Decision Duel) */}
+      <BattleFullscreenModal
+        isOpen={showBattleModal}
+        onClose={() => setShowBattleModal(false)}
+        restaurants={candidates}
+        onViewDetails={onViewDetails}
+      />
 
     </div>
   );
