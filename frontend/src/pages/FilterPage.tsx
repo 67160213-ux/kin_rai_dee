@@ -16,6 +16,7 @@ import {
   Footprints,
   Bike,
   Compass,
+  Check,
 } from 'lucide-react';
 import { useFilter, VehicleType } from '../context/FilterContext';
 import { useLocation, BANGSAEN_PRESETS } from '../context/LocationContext';
@@ -293,25 +294,29 @@ export const FilterPage: React.FC<FilterPageProps> = ({ setCurrentPage }) => {
               { min: 50, max: 120, label: '50 - 120 ฿ (ตามสั่งทั่วไป)' },
               { min: 100, max: 250, label: '100 - 250 ฿ (ซีฟู้ด/คาเฟ่)' },
               { min: 200, max: 450, label: '200 - 450 ฿ (บุฟเฟต์/จัดเต็ม)' },
-            ].map((preset, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => {
-                  soundFX.playClick();
-                  setSliderMin(preset.min);
-                  setSliderMax(preset.max);
-                  setBudgetRange(preset.min, preset.max);
-                }}
-                className={`px-2.5 py-1 rounded-xl font-bold transition-all text-[11px] ${
-                  isCustomBudget && sliderMin === preset.min && sliderMax === preset.max
-                    ? 'bg-brand-600 text-white shadow-xs'
-                    : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
-                }`}
-              >
-                {preset.label}
-              </button>
-            ))}
+            ].map((preset, idx) => {
+              const isActive = isCustomBudget && sliderMin === preset.min && sliderMax === preset.max;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => {
+                    soundFX.playClick();
+                    setSliderMin(preset.min);
+                    setSliderMax(preset.max);
+                    setBudgetRange(preset.min, preset.max);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl font-bold transition-all text-xs flex items-center gap-1 cursor-pointer ${
+                    isActive
+                      ? 'bg-brand-600 text-white shadow-xs ring-2 ring-brand-500/20'
+                      : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                  }`}
+                >
+                  {isActive && <Check className="w-3.5 h-3.5 text-white" />}
+                  <span>{preset.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Dual Sliders Container */}

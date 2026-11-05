@@ -17,6 +17,8 @@ import {
   Utensils,
   Dices,
   Image,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { Restaurant } from '../../types';
 import { useFavorites } from '../../context/FavoritesContext';
@@ -32,9 +34,19 @@ interface RestaurantDetailModalProps {
 export const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({ restaurant, onClose }) => {
   const { isFavorite, toggleFavorite } = useFavorites();
   const [copied, setCopied] = useState(false);
+  const [copiedAddress, setCopiedAddress] = useState(false);
   const [selectedDish, setSelectedDish] = useState<string | null>(null);
   const [isDishRolling, setIsDishRolling] = useState(false);
   const [showStoryModal, setShowStoryModal] = useState(false);
+
+  const handleCopyAddress = () => {
+    if (!restaurant) return;
+    soundFX.playClick();
+    const addressToCopy = `${restaurant.name} ${restaurant.address}`;
+    navigator.clipboard.writeText(addressToCopy);
+    setCopiedAddress(true);
+    setTimeout(() => setCopiedAddress(false), 2500);
+  };
 
   if (!restaurant) return null;
 
@@ -286,11 +298,31 @@ export const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({ re
 
           {/* Details list */}
           <div className="space-y-3 text-sm text-stone-700">
-            <div className="flex items-start gap-3">
-              <MapPin className="w-4 h-4 text-brand-500 shrink-0 mt-1" />
-              <div>
-                <span className="font-semibold text-darkbrown block">ที่อยู่:</span>
-                <span className="text-stone-600">{restaurant.address}</span>
+            <div className="flex items-start gap-3 p-3 rounded-2xl bg-stone-50 border border-stone-200/70">
+              <MapPin className="w-4 h-4 text-brand-500 shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                  <span className="font-bold text-xs text-darkbrown">ที่อยู่ร้านอาหาร:</span>
+                  <button
+                    type="button"
+                    onClick={handleCopyAddress}
+                    className="text-xs font-bold text-brand-700 hover:text-brand-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-lg flex items-center gap-1 transition-all shadow-2xs shrink-0 cursor-pointer"
+                    title="คัดลอกชื่อร้านและที่อยู่สำหรับวางในแอป Grab, Bolt หรือบอกคนขับรถ"
+                  >
+                    {copiedAddress ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-600" />
+                        <span className="text-emerald-700">คัดลอกที่อยู่แล้ว</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3 text-brand-600" />
+                        <span>คัดลอกไปเรียกรถ (Grab / Bolt)</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <span className="text-stone-600 text-xs leading-relaxed block">{restaurant.address}</span>
               </div>
             </div>
 

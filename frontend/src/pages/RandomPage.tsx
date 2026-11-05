@@ -77,6 +77,7 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showAllCandidatesModal, setShowAllCandidatesModal] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [copiedAddressWinner, setCopiedAddressWinner] = useState(false);
 
   // Reset selected dish whenever winner changes
   useEffect(() => {
@@ -278,15 +279,37 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  const shareToLine = (restaurant: Restaurant) => {
+  const shareToLine = async (restaurant: Restaurant) => {
     soundFX.playClick();
     const distText = restaurant.distance_km !== undefined ? formatDistance(restaurant.distance_km) : 'บางแสน';
     const priceText = restaurant.verified_price_min
       ? `${restaurant.verified_price_min} - ${restaurant.verified_price_max} บ.`
       : 'งบสบายกระเป๋า';
     const mapUrl = `https://www.google.com/maps/dir/?api=1&destination=${restaurant.latitude},${restaurant.longitude}`;
-    const text = `วันนี้วงล้อฟันธงแล้ว!\nมื้อนี้ไปกินที่: ${restaurant.name} (${restaurant.category_name || 'อาหาร'})\nรีวิว ${restaurant.rating} ดาว\nห่างจาก ${location.name}: ${distText}\nงบประมาณ: ~${priceText}\nนำทาง Google Maps: ${mapUrl}\n\nสุ่มร้านเด็ดบางแสนได้ที่ Kin Rai Dee Bangsaen!`;
+    const dishPart = selectedDish ? `\nเมนูเด็ดที่สุ่มได้: ${selectedDish}` : '';
+    const text = `วันนี้วงล้อฟันธงแล้ว!\nมื้อนี้ไปกินที่: ${restaurant.name} (${restaurant.category_name || 'อาหาร'})${dishPart}\nรีวิว ${restaurant.rating} ดาว\nห่างจาก ${location.name}: ${distText}\nงบประมาณ: ~${priceText}\nนำทาง Google Maps: ${mapUrl}\n\nสุ่มร้านเด็ดบางแสนได้ที่ Kin Rai Dee Bangsaen!`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `กินไรดี บางแสน: ${restaurant.name}`,
+          text: text,
+          url: mapUrl,
+        });
+        return;
+      } catch {
+        // Fallback to LINE
+      }
+    }
     window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleCopyAddressWinner = (restaurant: Restaurant) => {
+    soundFX.playClick();
+    const addressToCopy = `${restaurant.name} ${restaurant.address}`;
+    navigator.clipboard.writeText(addressToCopy);
+    setCopiedAddressWinner(true);
+    setTimeout(() => setCopiedAddressWinner(false), 2500);
   };
 
   const copySummary = (restaurant: Restaurant) => {
@@ -787,7 +810,22 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
             <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
             <span>{errorMessage}</span>
           </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {distanceFromBangsaenKm > 10 && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.playClick();
+                  selectPreset('buu');
+                  updateFilter('distance', 5);
+                  setVehicle('all');
+                }}
+                className="flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shrink-0 transition-colors shadow-xs flex items-center gap-1"
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                <span>ปักหมุดกลับ ม.บูรพา</span>
+              </button>
+            )}
             <button
               onClick={() => {
                 soundFX.playClick();
@@ -882,6 +920,62 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
                 <Sparkles className="w-4 h-4 text-white" />
                 <span>เปิดดูข้อมูลร้านนี้เลยทันที!</span>
               </button>
+            </div>
+          ) : candidates.length === 0 ? (
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-orange-200 shadow-soft-lg text-center space-y-4 max-w-sm w-full my-4 animate-fadeIn">
+              <div className="w-16 h-16 rounded-3xl bg-amber-50 border border-amber-200 text-brand-600 flex items-center justify-center mx-auto shadow-inner">
+                <MapPin className="w-8 h-8 text-brand-500" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-lg sm:text-xl text-darkbrown font-thai">
+                  ไม่พบร้านอาหารในเงื่อนไขนี้
+                </h3>
+                <p className="text-xs text-stone-500 mt-1.5 leading-relaxed">
+                  {distanceFromBangsaenKm > 10
+                    ? `พิกัดปัจจุบันอยู่ห่างจากบางแสน ${distanceFromBangsaenKm} กม. ลองปักหมุดกลับ ม.บูรพา เพื่อเริ่มสุ่ม`
+                    : `ลองขยายระยะทางการเดินทาง หรือล้างตัวกรองเพื่อเปิดตัวเลือกร้านให้มากขึ้น`}
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundFX.playClick();
+                    selectPreset('buu');
+                    updateFilter('distance', 5);
+                    updateFilter('category', 'all');
+                    updateFilter('budget', 'no_limit');
+                    setVehicle('all');
+                  }}
+                  className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-brand-600 to-amber-600 hover:from-brand-700 hover:to-amber-700 text-white font-extrabold text-xs shadow-md shadow-brand-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                  <MapPin className="w-4 h-4 text-white" />
+                  <span>ปักหมุดกลับ ม.บูรพา (รีเซ็ตพิกัด)</span>
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      updateFilter('distance', 10);
+                    }}
+                    className="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-xs transition-colors"
+                  >
+                    ขยายรัศมี 10 กม.
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      resetFilters();
+                    }}
+                    className="flex-1 py-2.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 font-bold text-xs transition-colors"
+                  >
+                    ล้างตัวกรอง
+                  </button>
+                </div>
+              </div>
             </div>
           ) : (
             <SpinningWheel
@@ -991,9 +1085,29 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
                 <h3 className="text-2xl font-extrabold text-darkbrown font-thai leading-snug">
                   {selectedWinner.name}
                 </h3>
-                <p className="text-xs text-stone-500 mt-1 line-clamp-2">
-                  {selectedWinner.address}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
+                  <p className="text-xs text-stone-500 line-clamp-1 flex-1 min-w-[200px]">
+                    {selectedWinner.address}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyAddressWinner(selectedWinner)}
+                    className="text-[11px] font-bold text-brand-700 hover:text-brand-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-xl flex items-center gap-1 transition-all shadow-2xs shrink-0 cursor-pointer"
+                    title="คัดลอกชื่อร้านและที่อยู่สำหรับวางในแอป Grab หรือ Bolt"
+                  >
+                    {copiedAddressWinner ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">คัดลอกที่อยู่แล้ว</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 text-brand-600" />
+                        <span>คัดลอกไปเรียกรถ (Grab / Bolt)</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
 
               {/* Verified Price Box */}
@@ -1322,6 +1436,15 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
               >
                 {copiedSummary ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                 <span>{copiedSummary ? 'คัดลอกสรุปผลเรียบร้อยแล้ว!' : 'คัดลอกข้อความสรุปผล'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleCopyAddressWinner(selectedWinner)}
+                className="w-full py-2.5 px-4 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs shadow-2xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                {copiedAddressWinner ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-brand-600" />}
+                <span>{copiedAddressWinner ? 'คัดลอกที่อยู่ร้านเรียบร้อยแล้ว' : 'คัดลอกที่อยู่ร้านไปเรียกรถ (Grab / Bolt)'}</span>
               </button>
 
               <div className="grid grid-cols-2 gap-2 pt-1">

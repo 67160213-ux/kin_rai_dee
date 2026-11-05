@@ -56,7 +56,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
   const [restaurantSort, setRestaurantSort] = useState<'recommended' | 'rating' | 'reviews' | 'budget'>('recommended');
   const restaurantSectionRef = React.useRef<HTMLDivElement>(null);
   const { filters, updateFilter, setVehicle } = useFilter();
-  const { location, requestGPS, setRadiusKm } = useLocation();
+  const { location, requestGPS, setRadiusKm, selectPreset, distanceFromBangsaenKm } = useLocation();
 
   const handleToggleViewAll = () => {
     soundFX.playClick();
@@ -497,10 +497,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                     </div>
                     <div>
                       <h3 className="font-extrabold text-sm text-darkbrown font-thai">
-                        สุ่มจานด่วนทดลองเล่น (340+ เมนู)
+                        สุ่มไอเดียเมนูเด็ด (346 เมนูจาก 100 ร้าน)
                       </h3>
                       <p className="text-[11px] text-stone-500">
-                        แตะเพื่อสุ่มไอเดียเมนูเด็ดจาก 100 ร้านแท้บางแสน
+                        เลือกดูจานที่อยากกินก่อน แล้วกดสุ่มร้านอาหารที่มีเมนูนี้ได้ทันที
                       </p>
                     </div>
                   </div>
@@ -852,19 +852,38 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
             ))}
           </div>
         ) : filteredAndSortedRestaurants.length === 0 ? (
-          <div className="bg-white rounded-3xl p-10 border border-orange-100 text-center space-y-3">
+          <div className="bg-white rounded-3xl p-8 sm:p-10 border border-orange-100 text-center space-y-3">
             <Utensils className="w-10 h-10 text-stone-400 mx-auto" />
-            <h3 className="font-bold text-base text-darkbrown font-thai">ไม่พบร้านอาหารที่ตรงกับคำค้นหา</h3>
-            <p className="text-xs text-stone-500">ลองเปลี่ยนคำค้นหา หรือเลือกหมวดหมู่อื่นดูนะครับ</p>
-            <button
-              onClick={() => {
-                setRestaurantSearch('');
-                setRestaurantCategory('all');
-              }}
-              className="px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs"
-            >
-              ล้างคำค้นหาทั้งหมด
-            </button>
+            <h3 className="font-bold text-base text-darkbrown font-thai">ไม่พบร้านอาหารที่ตรงกับคำค้นหาหรือเงื่อนไข</h3>
+            <p className="text-xs text-stone-500 max-w-sm mx-auto leading-relaxed">
+              ลองเปลี่ยนคำค้นหา หรือกดปุ่มด้านล่างเพื่อแสดงร้านอาหารทั้งหมดในบางแสน
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.playClick();
+                  setRestaurantSearch('');
+                  setRestaurantCategory('all');
+                }}
+                className="px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs transition-colors"
+              >
+                ล้างคำค้นหาและหมวดหมู่
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.playClick();
+                  selectPreset('buu');
+                  setRestaurantSearch('');
+                  setRestaurantCategory('all');
+                }}
+                className="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition-colors flex items-center gap-1.5"
+              >
+                <MapPin className="w-3.5 h-3.5 text-brand-500" />
+                <span>ปักหมุดกลับ ม.บูรพา</span>
+              </button>
+            </div>
           </div>
         ) : (
           <div className="space-y-8">
