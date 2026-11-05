@@ -732,7 +732,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                         title="คัดลอกที่อยู่ไปเรียกรถ Grab หรือ Bolt"
                       >
                         {copiedAddress ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-brand-600" />}
-                        <span>{copiedAddress ? 'คัดลอกแล้ว' : 'เรียกรถ'}</span>
+                        <span>{copiedAddress ? 'คัดลอกที่อยู่แล้ว' : 'คัดลอกไปเรียกรถ'}</span>
                       </button>
                     </div>
                   </div>
