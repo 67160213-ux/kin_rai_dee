@@ -108,15 +108,134 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
     return list;
   }, [allRestaurants, featuredRestaurants, isViewingAll, restaurantSearch, restaurantCategory, restaurantSort]);
 
-  // Mini Interactive Food Roulette Teaser on Hero
+  // Mini Interactive Food Roulette Teaser on Hero (Referenced from 100 Authentic Bangsaen Restaurants)
   const MINI_ROULETTE_DISHES = [
-    { name: 'ข้าวกะเพราหมูกรอบไข่ดาว', category: 'thai', price: '50-70 ฿', tag: 'ยอดฮิตเด็ก ม.' },
-    { name: 'ก๋วยเตี๋ยวต้มยำทะเลน้ำข้น', category: 'noodles', price: '60-90 ฿', tag: 'แซ่บซี้ด' },
-    { name: 'ยำปูม้าสดริมหาดวอน', category: 'seafood', price: '120-180 ฿', tag: 'สดจากทะเล' },
-    { name: 'ชาบูหมูสไลซ์น้ำดำ', category: 'shabu-bbq', price: '219-299 ฿', tag: 'ก๊วนเพื่อน' },
-    { name: 'เอสเพรสโซเย็น & ครัวซองต์', category: 'cafe', price: '65-95 ฿', tag: 'นั่งชิลวิวทะเล' },
-    { name: 'ข้าวผัดปูจานใหญ่', category: 'seafood', price: '80-120 ฿', tag: 'ซิกเนเจอร์บางแสน' },
-    { name: 'โรตีราดนมข้นกรอบนอกนุ่มใน', category: 'desserts', price: '35-50 ฿', tag: 'ของหวานรอบดึก' },
+    {
+      name: 'กะเพรากรรเชียงปูก้อนราดข้าว',
+      category: 'thai',
+      price: '100-220 ฿',
+      tag: 'ปูก้อนเน้นๆ ในตำนาน',
+      restaurantHint: 'ร้านป้าอ่อน กะเพราปู (กอกก๊วน)',
+    },
+    {
+      name: 'เตี๋ยวต้มยำกั้งก้ามปูไข่ลาวา',
+      category: 'noodles',
+      price: '80-140 ฿',
+      tag: 'กั้งสดชามโต',
+      restaurantHint: 'ก๋วยเตี๋ยวหน้ามน บางแสน',
+    },
+    {
+      name: 'ปลากะพงทอดราดน้ำปลา',
+      category: 'seafood',
+      price: '350-420 ฿',
+      tag: 'กรอบนอกนุ่มใน',
+      restaurantHint: 'ครัวกังวาน (แหลมแท่น)',
+    },
+    {
+      name: 'ต้มยำกุ้งมะพร้าวอ่อนหม้อไฟ',
+      category: 'thai',
+      price: '150-250 ฿',
+      tag: 'สูตรเด็ดริมหาด',
+      restaurantHint: 'ดีพร้อม บางแสน (Dee Prom)',
+    },
+    {
+      name: 'ติ่มซำนึ่งสด & บะกุ๊ดเต๋',
+      category: 'thai',
+      price: '25-150 ฿',
+      tag: 'ฮิตติดเทรนด์ ม.',
+      restaurantHint: 'โกปิ๊ฮับ บางแสน (Kopi Hub)',
+    },
+    {
+      name: 'ข้าวต้มปลาอินทรีสดบะเต็ง',
+      category: 'noodles',
+      price: '60-120 ฿',
+      tag: 'ซุปร้อนรอบดึก',
+      restaurantHint: 'ข้าวต้มปลาลุงเจียบ บางแสน',
+    },
+    {
+      name: 'ปูม้านึ่งน้ำจิ้มซีฟู้ดมะนาวสด',
+      category: 'seafood',
+      price: '280-450 ฿',
+      tag: 'ซีฟู้ดเขาสามมุข',
+      restaurantHint: 'ป้าไหม ซีฟู้ด (เขาสามมุข)',
+    },
+    {
+      name: 'คอหมูย่างฉ่ำเตาถ่าน & ส้มตำแซ่บนัว',
+      category: 'thai',
+      price: '50-95 ฿',
+      tag: 'ขวัญใจนิสิต ม.บูรพา',
+      restaurantHint: 'ส้มตำคุณแหม่ม / ป้าแดง ลาบอุบล',
+    },
+    {
+      name: 'ชาบูหมูสไลซ์น้ำซุปดำเข้มข้น',
+      category: 'shabu-bbq',
+      price: '219-299 ฿',
+      tag: 'ก๊วนเพื่อนเลิกเรียน',
+      restaurantHint: 'ชาบูเห็นหมี / ชาบูนางใน บางแสน',
+    },
+    {
+      name: 'หมูกระทะชุดใหญ่ริมทะเลน้ำจิ้มโบราณ',
+      category: 'shabu-bbq',
+      price: '150-280 ฿',
+      tag: 'ปิ้งย่างริมหาดวอน',
+      restaurantHint: 'หมูกระทะริมหาดวอนนภา',
+    },
+    {
+      name: 'ซาชิมิแซลมอน & ทาโกะยากิยักษ์',
+      category: 'japanese',
+      price: '90-250 ฿',
+      tag: 'สไตล์ญี่ปุ่นบางแสน',
+      restaurantHint: 'Toshin Bangsaen (ตลาดญี่ปุ่น)',
+    },
+    {
+      name: 'บิงซูชาไทยเฉาก๊วยหนองมน',
+      category: 'desserts',
+      price: '85-150 ฿',
+      tag: 'หวานฉ่ำชื่นใจ',
+      restaurantHint: 'หน้ามนหนมหวาน (Namon Nomwan)',
+    },
+    {
+      name: 'บัวลอยทรงเครื่องกะทิสดไข่หวาน',
+      category: 'desserts',
+      price: '30-50 ฿',
+      tag: 'ของหวานตำนาน ม.',
+      restaurantHint: 'ป้าอ้วน บัวลอยไข่หวาน บางแสน',
+    },
+    {
+      name: 'ข้าวกะเพราหมูกรอบไข่ดาวสูตรเด็ด',
+      category: 'thai',
+      price: '45-65 ฿',
+      tag: 'ยอดฮิตเด็กหอ',
+      restaurantHint: 'ร้านป้าอ้อย / ซอยสดใส',
+    },
+    {
+      name: 'กุ้งแม่น้ำเผาน้ำจิ้มซีฟู้ดพริกสด',
+      category: 'seafood',
+      price: '250-400 ฿',
+      tag: 'กุ้งสดมันเยิ้ม',
+      restaurantHint: 'เจ๊แอ๊ด ซีฟู้ด (หาดวอนนภา)',
+    },
+    {
+      name: 'ข้าวหมูกรอบพิเศษหนังกรอบสนั่น',
+      category: 'thai',
+      price: '50-80 ฿',
+      tag: 'กรอบสะท้านฟัน',
+      restaurantHint: 'ลุงชิ้น ข้าวหมูกรอบ บางแสน',
+    },
+    {
+      name: 'โรตีชีสเยิ้มราดนมข้นกรอบนอกนุ่มใน',
+      category: 'desserts',
+      price: '35-55 ฿',
+      tag: 'ของหวานรอบดึก',
+      restaurantHint: 'โรตีกรอบ หน้า ม.บูรพา',
+    },
+    {
+      name: 'เอสเพรสโซเย็น & ครัวซองต์เนยฝรั่งเศส',
+      category: 'cafe',
+      price: '70-120 ฿',
+      tag: 'นั่งชิลวิวทะเล',
+      restaurantHint: 'Way Coffee House / คาเฟ่ริมหาด',
+    },
   ];
 
   const [teaserIndex, setTeaserIndex] = useState(0);
@@ -128,7 +247,13 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
     setIsTeaserRolling(true);
     let count = 0;
     const interval = setInterval(() => {
-      setTeaserIndex((prev) => (prev + 1) % MINI_ROULETTE_DISHES.length);
+      setTeaserIndex((prev) => {
+        let next;
+        do {
+          next = Math.floor(Math.random() * MINI_ROULETTE_DISHES.length);
+        } while (next === prev && MINI_ROULETTE_DISHES.length > 1);
+        return next;
+      });
       soundFX.playTick();
       count++;
       if (count > 9) {
@@ -136,7 +261,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
         setIsTeaserRolling(false);
         soundFX.playWin();
       }
-    }, 90);
+    }, 85);
   };
 
   const handleTeaserSelect = (catSlug: string) => {
@@ -514,9 +639,16 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                 <div className={`p-4 rounded-2xl bg-white border border-amber-200 shadow-soft text-center space-y-1.5 transition-all duration-300 ${
                   isTeaserRolling ? 'scale-98 bg-amber-50/50' : 'scale-100'
                 }`}>
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream text-brand-700 border border-amber-200 inline-block">
-                    {currentTeaser.tag}
-                  </span>
+                  <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream text-brand-700 border border-amber-200 inline-block">
+                      {currentTeaser.tag}
+                    </span>
+                    {(currentTeaser as any).restaurantHint && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100/80 text-amber-900 border border-amber-200 inline-block">
+                        ร้านแนะนำ: {(currentTeaser as any).restaurantHint}
+                      </span>
+                    )}
+                  </div>
                   <h4 className="text-xl sm:text-2xl font-extrabold text-darkbrown font-thai leading-snug">
                     {currentTeaser.name}
                   </h4>
