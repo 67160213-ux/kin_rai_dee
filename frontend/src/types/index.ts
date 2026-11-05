@@ -61,7 +61,9 @@ export interface RandomHistoryItem {
 
 export interface FilterState {
   category: string;
-  budget: string; // 'under_50' | 'under_100' | 'under_200' | 'under_300' | 'no_limit'
+  budget: string; // 'under_50' | 'under_100' | 'under_200' | 'under_300' | 'no_limit' | 'custom'
+  minPrice?: number;
+  maxPrice?: number;
   distance: number; // 1, 3, 5, 10
   minRating: number; // 0, 3.5, 4.0, 4.5
   openNow: boolean;

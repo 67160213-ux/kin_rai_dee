@@ -127,6 +127,8 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
         const res = await api.restaurants.getAll({
           category: filters.category,
           budget: filters.budget,
+          minPrice: filters.minPrice,
+          maxPrice: filters.maxPrice,
           distance: filters.distance,
           minRating: filters.minRating,
           openNow: filters.openNow,
@@ -203,6 +205,8 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
       const res = await api.random.execute({
         category: filters.category,
         budget: filters.budget,
+        minPrice: filters.minPrice,
+        maxPrice: filters.maxPrice,
         distance: filters.distance,
         minRating: filters.minRating,
         openNow: filters.openNow,

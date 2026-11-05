@@ -42,8 +42,15 @@ export class RandomizeService {
       filtered = filtered.filter((r) => r.rating >= (options.minRating || 0));
     }
 
-    // Filter Step 4: Budget per person (Admin verified price range prioritized)
-    if (options.budget && options.budget !== 'no_limit') {
+    // Filter Step 4: Budget per person (Custom Range Slider or Predefined Tier)
+    if (options.minPrice !== undefined || options.maxPrice !== undefined) {
+      const min = options.minPrice ?? 0;
+      const max = options.maxPrice ?? 99999;
+      filtered = filtered.filter((r) => {
+        const itemMin = r.verified_price_min ?? (r.price_level === 1 ? 40 : r.price_level === 2 ? 100 : 250);
+        return itemMin >= min && itemMin <= max;
+      });
+    } else if (options.budget && options.budget !== 'no_limit') {
       let maxBudget = 99999;
       if (options.budget === 'under_50') maxBudget = 50;
       else if (options.budget === 'under_100') maxBudget = 100;

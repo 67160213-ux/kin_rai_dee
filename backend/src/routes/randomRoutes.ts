@@ -11,6 +11,8 @@ router.post('/', optionalAuth, async (req: AuthRequest, res: Response) => {
     const {
       category = 'all',
       budget = 'no_limit',
+      minPrice,
+      maxPrice,
       distance = 5,
       minRating = 0,
       openNow = false,
@@ -27,6 +29,8 @@ router.post('/', optionalAuth, async (req: AuthRequest, res: Response) => {
     const options: FilterOptions = {
       category,
       budget,
+      minPrice: minPrice !== undefined && minPrice !== '' ? Number(minPrice) : undefined,
+      maxPrice: maxPrice !== undefined && maxPrice !== '' ? Number(maxPrice) : undefined,
       distance: Number(distance) || 5,
       minRating: Number(minRating) || 0,
       openNow: Boolean(openNow),

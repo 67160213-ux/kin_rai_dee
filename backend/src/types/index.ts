@@ -73,7 +73,9 @@ export interface UserPreference {
 
 export interface FilterOptions {
   category?: string; // category_slug or 'all'
-  budget?: string; // 'under_50' | 'under_100' | 'under_200' | 'under_300' | 'no_limit'
+  budget?: string; // 'under_50' | 'under_100' | 'under_200' | 'under_300' | 'no_limit' | 'custom'
+  minPrice?: number; // Custom budget min THB
+  maxPrice?: number; // Custom budget max THB
   distance?: number; // km (1, 3, 5, 10)
   minRating?: number; // 3.5, 4.0, 4.5
   openNow?: boolean;

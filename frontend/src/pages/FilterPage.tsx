@@ -28,11 +28,14 @@ interface FilterPageProps {
 }
 
 export const FilterPage: React.FC<FilterPageProps> = ({ setCurrentPage }) => {
-  const { filters, updateFilter, setVehicle, resetFilters } = useFilter();
+  const { filters, updateFilter, setVehicle, setBudgetRange, resetFilters } = useFilter();
   const { location, selectPreset, requestGPS, gpsStatus } = useLocation();
   const [categories, setCategories] = useState<Category[]>([]);
   const [matchingCount, setMatchingCount] = useState<number>(0);
   const [loadingCount, setLoadingCount] = useState<boolean>(true);
+  const [sliderMin, setSliderMin] = useState<number>(filters.minPrice ?? 40);
+  const [sliderMax, setSliderMax] = useState<number>(filters.maxPrice ?? 150);
+  const isCustomBudget = filters.budget === 'custom' || (filters.minPrice !== undefined && filters.maxPrice !== undefined);
 
   // Load categories
   useEffect(() => {
@@ -56,6 +59,8 @@ export const FilterPage: React.FC<FilterPageProps> = ({ setCurrentPage }) => {
         const res = await api.restaurants.getAll({
           category: filters.category,
           budget: filters.budget,
+          minPrice: filters.minPrice,
+          maxPrice: filters.maxPrice,
           distance: filters.distance,
           minRating: filters.minRating,
           openNow: filters.openNow,
@@ -209,21 +214,29 @@ export const FilterPage: React.FC<FilterPageProps> = ({ setCurrentPage }) => {
       </section>
 
       {/* Filter Section 2: Budget Per Person */}
-      <section className="bg-white p-6 sm:p-8 rounded-3xl border border-orange-100 shadow-soft space-y-4">
-        <div className="flex items-center justify-between">
+      <section className="bg-white p-6 sm:p-8 rounded-3xl border border-orange-100 shadow-soft space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h3 className="font-bold text-lg text-darkbrown font-thai flex items-center gap-2">
             <Coins className="w-5 h-5 text-brand-500" />
             <span>2. งบประมาณต่อท่าน (Student Budget Mode)</span>
           </h3>
-          <span className="text-[11px] text-brand-700 bg-cream px-2.5 py-1 rounded-full border border-orange-200 font-semibold">
-            อิงราคาตรวจสอบแล้ว
-          </span>
+          <div className="flex items-center gap-2">
+            {isCustomBudget && (
+              <span className="text-[11px] text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full border border-brand-200 font-extrabold animate-pulse">
+                โหมดกำหนดช่วงงบเอง ({sliderMin} - {sliderMax} ฿)
+              </span>
+            )}
+            <span className="text-[11px] text-brand-700 bg-cream px-2.5 py-1 rounded-full border border-orange-200 font-semibold">
+              อิงราคาตรวจสอบแล้ว
+            </span>
+          </div>
         </div>
 
         <p className="text-xs text-stone-500">
-          *ระบบจะใช้ช่วงราคาที่ทีมงานตรวจสอบแล้ว (Verified Price) เพื่อความแม่นยำสำหรับนิสิต
+          *เลือกจากตัวเลือกระดับงบด่วน หรือเลื่อนแถบ Slider ด้านล่างเพื่อกำหนดช่วงราคาต่ำสุด-สูงสุดตามที่ต้องการ
         </p>
 
+        {/* Quick Budget Tiers */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {budgetOptions.map((opt) => (
             <div
@@ -233,7 +246,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({ setCurrentPage }) => {
                 updateFilter('budget', opt.id);
               }}
               className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                filters.budget === opt.id
+                filters.budget === opt.id && !isCustomBudget
                   ? 'border-brand-500 bg-brand-50/70 text-brand-700 ring-2 ring-brand-500/20'
                   : 'border-stone-200 hover:border-stone-300 bg-white text-stone-700'
               }`}
@@ -242,6 +255,121 @@ export const FilterPage: React.FC<FilterPageProps> = ({ setCurrentPage }) => {
               <p className="text-[11px] text-stone-400 line-clamp-1">{opt.desc}</p>
             </div>
           ))}
+        </div>
+
+        {/* Feature 8: Interactive Custom Budget Range Slider */}
+        <div className="pt-4 mt-2 border-t border-stone-100 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-brand-500" />
+              <span className="font-bold text-sm text-darkbrown font-thai">
+                แถบสไลเดอร์กำหนดช่วงงบประมาณเอง (Custom Budget Slider):
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-darkbrown bg-amber-50 border border-amber-200 px-3 py-1 rounded-xl">
+                {sliderMin} ฿ - {sliderMax} ฿ ต่อท่าน
+              </span>
+              {isCustomBudget && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundFX.playClick();
+                    updateFilter('budget', 'no_limit');
+                  }}
+                  className="text-xs text-stone-400 hover:text-stone-600 underline font-medium"
+                >
+                  ล้างช่วงราคา
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Quick Range Chips */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-stone-500 font-medium">ช่วงราคายอดนิยม:</span>
+            {[
+              { min: 30, max: 70, label: '30 - 70 ฿ (งบนิสิตประหยัด)' },
+              { min: 50, max: 120, label: '50 - 120 ฿ (ตามสั่งทั่วไป)' },
+              { min: 100, max: 250, label: '100 - 250 ฿ (ซีฟู้ด/คาเฟ่)' },
+              { min: 200, max: 450, label: '200 - 450 ฿ (บุฟเฟต์/จัดเต็ม)' },
+            ].map((preset, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => {
+                  soundFX.playClick();
+                  setSliderMin(preset.min);
+                  setSliderMax(preset.max);
+                  setBudgetRange(preset.min, preset.max);
+                }}
+                className={`px-2.5 py-1 rounded-xl font-bold transition-all text-[11px] ${
+                  isCustomBudget && sliderMin === preset.min && sliderMax === preset.max
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Dual Sliders Container */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 bg-stone-50/70 p-4 rounded-2xl border border-stone-200/80">
+            {/* Min Price Slider */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-stone-600">งบเริ่มต้น (ต่ำสุด):</span>
+                <span className="font-extrabold text-brand-600 font-thai text-sm">{sliderMin} ฿</span>
+              </div>
+              <input
+                type="range"
+                min="30"
+                max="250"
+                step="5"
+                value={sliderMin}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  const newMin = Math.min(val, sliderMax - 10);
+                  setSliderMin(newMin);
+                  setBudgetRange(newMin, sliderMax);
+                }}
+                className="w-full accent-brand-500 cursor-pointer h-2 bg-stone-200 rounded-lg appearance-none"
+              />
+              <div className="flex justify-between text-[10px] text-stone-400">
+                <span>30 ฿</span>
+                <span>100 ฿</span>
+                <span>250 ฿</span>
+              </div>
+            </div>
+
+            {/* Max Price Slider */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-stone-600">งบเพดาน (สูงสุด):</span>
+                <span className="font-extrabold text-brand-600 font-thai text-sm">{sliderMax} ฿</span>
+              </div>
+              <input
+                type="range"
+                min="60"
+                max="500"
+                step="10"
+                value={sliderMax}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  const newMax = Math.max(val, sliderMin + 10);
+                  setSliderMax(newMax);
+                  setBudgetRange(sliderMin, newMax);
+                }}
+                className="w-full accent-brand-500 cursor-pointer h-2 bg-stone-200 rounded-lg appearance-none"
+              />
+              <div className="flex justify-between text-[10px] text-stone-400">
+                <span>60 ฿</span>
+                <span>250 ฿</span>
+                <span>500+ ฿</span>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 

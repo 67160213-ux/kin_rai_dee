@@ -31,6 +31,8 @@ router.get('/', async (req: Request, res: Response) => {
     const category = req.query.category as string;
     const search = (req.query.search as string || '').toLowerCase().trim();
     const budget = req.query.budget as string;
+    const minPrice = req.query.minPrice !== undefined && req.query.minPrice !== '' ? Number(req.query.minPrice) : undefined;
+    const maxPrice = req.query.maxPrice !== undefined && req.query.maxPrice !== '' ? Number(req.query.maxPrice) : undefined;
     const minRating = Number(req.query.minRating) || 0;
     const openNow = req.query.openNow === 'true';
     const hasParking = req.query.hasParking === 'true';
@@ -69,8 +71,15 @@ router.get('/', async (req: Request, res: Response) => {
       restaurants = restaurants.filter((r) => r.rating >= minRating);
     }
 
-    // Filter by budget
-    if (budget && budget !== 'no_limit') {
+    // Filter by budget (Custom Range Slider or Predefined Tier)
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      const min = minPrice ?? 0;
+      const max = maxPrice ?? 99999;
+      restaurants = restaurants.filter((r) => {
+        const itemMin = r.verified_price_min ?? (r.price_level === 1 ? 40 : r.price_level === 2 ? 100 : 250);
+        return itemMin >= min && itemMin <= max;
+      });
+    } else if (budget && budget !== 'no_limit') {
       let maxBudget = 99999;
       if (budget === 'under_50') maxBudget = 50;
       else if (budget === 'under_100') maxBudget = 100;
