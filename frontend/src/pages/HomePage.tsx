@@ -260,7 +260,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
     <div className="space-y-16 pb-20">
 
       {/* Hero Section with High-res Food Photography & Interactive Roulette Teaser */}
-      <section className="relative overflow-hidden pt-6 md:pt-10 pb-8">
+      <section className="relative overflow-hidden pt-4 sm:pt-6 md:pt-10 pb-6 sm:pb-8">
         {/* Ambient Warm Glow */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-brand-100/50 via-amber-100/20 to-transparent blur-3xl -z-10 pointer-events-none" />
 
@@ -268,7 +268,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             
             {/* Left Column: Headline & Interactive Filter Island */}
-            <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+            <div className="lg:col-span-7 space-y-4 sm:space-y-6 text-center lg:text-left">
               
               {/* Tagline Pill */}
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cream border border-orange-200 text-brand-700 text-xs md:text-sm font-bold shadow-xs">
@@ -551,6 +551,8 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
               <div
                 onMouseEnter={() => setIsCarouselHovered(true)}
                 onMouseLeave={() => setIsCarouselHovered(false)}
+                onTouchStart={() => setIsCarouselHovered(true)}
+                onTouchEnd={() => setIsCarouselHovered(false)}
                 className="relative rounded-3xl overflow-hidden shadow-soft-xl border border-stone-200/80 aspect-[16/10] group select-none"
               >
                 {/* Slides with Cross-Fade Transitions */}
@@ -700,7 +702,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
               <div
                 key={cat.category_id}
                 onClick={() => handleCategoryClick(cat.category_slug)}
-                className="group p-4 rounded-3xl bg-white border border-orange-100 hover:border-brand-300 shadow-soft hover:shadow-soft-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col items-center text-center space-y-2"
+                className="group p-4 rounded-3xl bg-white border border-orange-100 hover:border-brand-300 shadow-soft hover:shadow-soft-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col items-center text-center space-y-2 relative overflow-hidden"
               >
                 <div className="w-12 h-12 rounded-2xl bg-cream group-hover:bg-brand-500 group-hover:text-white text-brand-600 flex items-center justify-center transition-colors shadow-inner">
                   <Icon className="w-6 h-6" />
@@ -711,6 +713,9 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                 <p className="text-[11px] text-stone-400 line-clamp-1">
                   {cat.description}
                 </p>
+                <span className="text-[10px] font-bold text-brand-600 bg-brand-50 group-hover:bg-brand-600 group-hover:text-white px-2.5 py-0.5 rounded-full transition-colors flex items-center gap-1 mt-1">
+                  <span>แตะเพื่อเริ่มสุ่มหมวดนี้</span>
+                </span>
               </div>
             );
           })}

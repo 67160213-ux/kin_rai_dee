@@ -35,6 +35,10 @@ export const FilterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const setVehicle = (vehicle: VehicleType) => {
     setFilters((prev) => {
+      // If clicking the active vehicle, toggle back to 'all'
+      if (prev.vehicle === vehicle && vehicle !== 'all') {
+        return { ...prev, vehicle: 'all', hasParking: false };
+      }
       if (vehicle === 'walk') {
         return { ...prev, vehicle: 'walk', distance: 0.8, hasParking: false };
       } else if (vehicle === 'bike') {

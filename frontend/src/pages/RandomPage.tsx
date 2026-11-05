@@ -175,6 +175,30 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
     setErrorMessage(null);
     setShowConfirmModal(false);
 
+    // If exactly 1 matching candidate, reveal directly without spinning
+    if (candidates.length === 1) {
+      const soleWinner = candidates[0];
+      setSelectedWinner(soleWinner);
+      setHasRevealed(true);
+      soundFX.playWin();
+      try {
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 },
+        });
+      } catch {}
+      addHistory(soleWinner, filters.mode, {
+        category: filters.category,
+        distance: filters.distance,
+        budget: filters.budget,
+      });
+      setTimeout(() => {
+        winnerCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+      return;
+    }
+
     try {
       const res = await api.random.execute({
         category: filters.category,
@@ -818,46 +842,85 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
             )}
           </div>
 
-          <SpinningWheel
-            candidates={wheelCandidates}
-            selectedWinner={selectedWinner}
-            isSpinning={isSpinning}
-            onSpinStart={handleSpin}
-            onSpinEnd={handleSpinEnd}
-          />
+          {candidates.length === 1 ? (
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-brand-500 shadow-soft-lg text-center space-y-4 max-w-sm w-full my-4 animate-fadeIn">
+              <div className="w-16 h-16 rounded-3xl bg-amber-50 border border-amber-200 text-brand-600 flex items-center justify-center mx-auto shadow-inner">
+                <Sparkles className="w-8 h-8" />
+              </div>
+              <div>
+                <span className="text-[11px] font-bold text-brand-600 uppercase tracking-wider block mb-1">
+                  Single Match Found
+                </span>
+                <h3 className="font-extrabold text-lg sm:text-xl text-darkbrown font-thai">
+                  พบร้านตรงเงื่อนไข 1 ร้านพอดี!
+                </h3>
+                <p className="text-xs text-stone-500 mt-1">
+                  ตรงตามตัวกรองเป๊ะ เลือกร้านนี้ให้ทันที ไม่ต้องหมุนวงล้อ
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-cream border border-orange-200 text-left flex items-center gap-3">
+                <img
+                  src={candidates[0].photo_url || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200&auto=format&fit=crop'}
+                  alt={candidates[0].name}
+                  className="w-12 h-12 rounded-xl object-cover shrink-0"
+                />
+                <div className="overflow-hidden">
+                  <h4 className="font-bold text-sm text-darkbrown truncate">{candidates[0].name}</h4>
+                  <p className="text-xs text-stone-500 truncate">{candidates[0].category_name} • {candidates[0].address}</p>
+                </div>
+              </div>
+
+              <button
+                onClick={handleSpin}
+                className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-brand-600 via-amber-600 to-brand-700 hover:from-brand-700 hover:to-amber-700 text-white font-extrabold text-sm shadow-md shadow-brand-500/25 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4 text-white" />
+                <span>เปิดดูข้อมูลร้านนี้เลยทันที!</span>
+              </button>
+            </div>
+          ) : (
+            <SpinningWheel
+              candidates={wheelCandidates}
+              selectedWinner={selectedWinner}
+              isSpinning={isSpinning}
+              onSpinStart={handleSpin}
+              onSpinEnd={handleSpinEnd}
+            />
+          )}
 
           {/* Trigger Button Below Wheel */}
-          <div className="mt-4 flex items-center justify-center w-full max-w-xs">
-            <button
-              onClick={handleSpin}
-              disabled={isSpinning || matchCount === 0}
-              className="w-full py-4 rounded-2xl bg-gradient-to-r from-brand-600 via-amber-600 to-brand-700 hover:from-brand-700 hover:to-amber-700 text-white font-extrabold text-base shadow-lg shadow-brand-500/30 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              {isSpinning ? (
-                <>
-                  <RotateCw className="w-5 h-5 animate-spin" />
-                  <span>กำลังสุ่มร้านเด็ด...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-5 h-5 text-white" />
-                  <span>{selectedWinner ? 'สุ่มใหม่อีกครั้ง!' : 'หมุนสุ่มเลยทันที!'}</span>
-                </>
-              )}
-            </button>
+          {candidates.length > 1 && (
+            <div className="mt-4 flex flex-col items-center justify-center w-full max-w-xs gap-2">
+              <button
+                onClick={handleSpin}
+                disabled={isSpinning || matchCount === 0}
+                className="w-full py-4 rounded-2xl bg-gradient-to-r from-brand-600 via-amber-600 to-brand-700 hover:from-brand-700 hover:to-amber-700 text-white font-extrabold text-base shadow-lg shadow-brand-500/30 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isSpinning ? (
+                  <>
+                    <RotateCw className="w-5 h-5 animate-spin" />
+                    <span>กำลังสุ่มร้านเด็ด...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-5 h-5 text-white" />
+                    <span>{selectedWinner ? 'สุ่มใหม่อีกครั้ง!' : 'หมุนสุ่มเลยทันที!'}</span>
+                  </>
+                )}
+              </button>
 
-            {candidates.length >= 2 && (
               <button
                 type="button"
                 onClick={handleStartBattle}
-                className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-xs"
+                className="w-full py-3 px-5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
                 title="สุ่มจับคู่ 2 ร้านอาหาร ให้คุณหรือเพื่อนในกลุ่มช่วยกันโหวตตัดสินใจ"
               >
                 <Swords className="w-4 h-4 text-amber-700" />
                 <span>โหมดสุ่มดวล 2 ร้าน (VS Battle)</span>
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Right Side: Winner Card */}

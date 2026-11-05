@@ -28,7 +28,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({ restaurant, onSe
   };
 
   const dishes = restaurant.signature_dishes && restaurant.signature_dishes.length > 0
-    ? restaurant.signature_dishes.slice(0, 2)
+    ? restaurant.signature_dishes.slice(0, 3)
     : [];
 
   return (

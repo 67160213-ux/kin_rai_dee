@@ -1,5 +1,5 @@
-import React from 'react';
-import { Heart, Sparkles, ArrowRight, ShieldCheck } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Heart, Sparkles, ArrowRight, ShieldCheck, Search, X, Utensils } from 'lucide-react';
 import { Restaurant } from '../types';
 import { useFavorites } from '../context/FavoritesContext';
 import { RestaurantCard } from '../components/restaurant/RestaurantCard';
@@ -15,6 +15,34 @@ export const FavoritesPage: React.FC<FavoritesPageProps> = ({
   onViewDetails,
 }) => {
   const { favorites, isLoading } = useFavorites();
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Extract unique categories present in saved favorites
+  const availableCategories = useMemo(() => {
+    const map = new Map<string, string>();
+    favorites.forEach((r) => {
+      if (r.category_slug && r.category_name) {
+        map.set(r.category_slug, r.category_name.split('/')[0]);
+      }
+    });
+    return Array.from(map.entries()).map(([slug, name]) => ({ slug, name }));
+  }, [favorites]);
+
+  // Filter favorites by search and category
+  const filteredFavorites = useMemo(() => {
+    return favorites.filter((r) => {
+      const matchCat = selectedCategory === 'all' || r.category_slug === selectedCategory;
+      const q = searchQuery.toLowerCase().trim();
+      const matchSearch =
+        !q ||
+        r.name.toLowerCase().includes(q) ||
+        (r.category_name && r.category_name.toLowerCase().includes(q)) ||
+        (r.signature_dishes && r.signature_dishes.some((d) => d.toLowerCase().includes(q))) ||
+        (r.address && r.address.toLowerCase().includes(q));
+      return matchCat && matchSearch;
+    });
+  }, [favorites, selectedCategory, searchQuery]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 pb-20">
@@ -42,6 +70,70 @@ export const FavoritesPage: React.FC<FavoritesPageProps> = ({
         </div>
       </div>
 
+      {/* Filter and Search Bar when favorites exist */}
+      {favorites.length > 0 && (
+        <div className="bg-white p-4 sm:p-5 rounded-3xl border border-orange-100 shadow-soft space-y-3.5">
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <div className="relative flex-1 w-full">
+              <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="ค้นหาร้านโปรดของคุณ หรือเมนู..."
+                className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-stone-50 border border-stone-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-brand-500 focus:bg-white transition-all"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Category Filter Pills */}
+          {availableCategories.length > 1 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none pt-1 border-t border-stone-100">
+              <button
+                onClick={() => {
+                  soundFX.playClick();
+                  setSelectedCategory('all');
+                }}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer ${
+                  selectedCategory === 'all'
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                }`}
+              >
+                ทั้งหมด ({favorites.length})
+              </button>
+              {availableCategories.map((c) => {
+                const count = favorites.filter((r) => r.category_slug === c.slug).length;
+                return (
+                  <button
+                    key={c.slug}
+                    onClick={() => {
+                      soundFX.playClick();
+                      setSelectedCategory(c.slug);
+                    }}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer ${
+                      selectedCategory === c.slug
+                        ? 'bg-brand-600 text-white shadow-xs'
+                        : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                    }`}
+                  >
+                    {c.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Favorites List */}
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -66,16 +158,31 @@ export const FavoritesPage: React.FC<FavoritesPageProps> = ({
                 soundFX.playClick();
                 setCurrentPage('random');
               }}
-              className="px-6 py-3 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md shadow-brand-500/20 transition-all inline-flex items-center gap-2"
+              className="px-6 py-3 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md shadow-brand-500/20 transition-all inline-flex items-center gap-2 cursor-pointer"
             >
               <span>ไปสุ่มร้านอาหาร</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         </div>
+      ) : filteredFavorites.length === 0 ? (
+        <div className="bg-white rounded-3xl p-10 border border-orange-100 text-center space-y-3">
+          <Utensils className="w-10 h-10 text-stone-400 mx-auto" />
+          <h3 className="font-bold text-base text-darkbrown font-thai">ไม่พบร้านโปรดที่ตรงกับเงื่อนไขการค้นหา</h3>
+          <p className="text-xs text-stone-500">ลองล้างคำค้นหาหรือเลือกหมวดหมู่อื่น</p>
+          <button
+            onClick={() => {
+              setSearchQuery('');
+              setSelectedCategory('all');
+            }}
+            className="px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs cursor-pointer"
+          >
+            ล้างคำค้นหาทั้งหมด
+          </button>
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {favorites.map((restaurant) => (
+          {filteredFavorites.map((restaurant) => (
             <RestaurantCard
               key={restaurant.restaurant_id}
               restaurant={restaurant}

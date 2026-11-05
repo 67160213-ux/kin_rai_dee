@@ -235,18 +235,25 @@ export const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({ re
               </button>
             </div>
 
-            {/* Dishes badge chips */}
-            <div className="flex flex-wrap gap-1.5 pt-1">
+            {/* Dishes badge chips with estimated prices */}
+            <div className="flex flex-wrap gap-2 pt-1">
               {dishes.map((dish, i) => (
                 <span
                   key={i}
-                  className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
                     selectedDish === dish
                       ? 'bg-brand-500 text-white shadow-sm ring-2 ring-brand-500/30 font-bold scale-105'
-                      : 'bg-white text-stone-700 border border-orange-100 hover:border-brand-200'
+                      : 'bg-white text-stone-700 border border-orange-100 hover:border-brand-200 shadow-2xs'
                   }`}
                 >
-                  {dish}
+                  <span>{dish}</span>
+                  {restaurant.verified_price_min !== null && restaurant.verified_price_min !== undefined && (
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium ${
+                      selectedDish === dish ? 'bg-brand-700 text-amber-200' : 'bg-cream text-brand-700 border border-orange-200/60'
+                    }`}>
+                      ~{restaurant.verified_price_min}-{restaurant.verified_price_max || (restaurant.verified_price_min + 30)} ฿
+                    </span>
+                  )}
                 </span>
               ))}
             </div>
