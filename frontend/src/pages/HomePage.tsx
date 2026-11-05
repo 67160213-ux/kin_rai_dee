@@ -770,11 +770,11 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
           </div>
 
           {/* Secondary Row: Dish Roulette Teaser Widget (Left) & Bangsaen Highlights (Right) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
             
             {/* Left Column: Interactive Food Roulette Teaser Widget */}
-            <div className="lg:col-span-6">
-              <div className="relative rounded-3xl p-5 bg-gradient-to-br from-amber-500/10 via-brand-50 to-cream border-2 border-amber-300/80 shadow-soft-xl space-y-4 text-left">
+            <div className="lg:col-span-6 flex flex-col">
+              <div className="relative rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-amber-500/10 via-brand-50 to-cream border-2 border-amber-300/80 shadow-soft-xl flex-1 flex flex-col justify-between space-y-4 text-left">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-xs">
@@ -795,7 +795,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                 </div>
 
                 {/* Animated Dish Reveal Box */}
-                <div className={`p-4 rounded-2xl bg-white border border-amber-200 shadow-soft text-center space-y-1.5 transition-all duration-300 ${
+                <div className={`p-4 sm:p-6 rounded-2xl bg-white border border-amber-200 shadow-soft text-center space-y-2 transition-all duration-300 my-auto ${
                   isTeaserRolling ? 'scale-98 bg-amber-50/50' : 'scale-100'
                 }`}>
                   <div className="flex items-center justify-center gap-1.5 flex-wrap">
@@ -817,7 +817,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                 </div>
 
                 {/* Teaser Actions */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 pt-1">
                   <button
                     onClick={handleRollTeaser}
                     disabled={isTeaserRolling}
@@ -839,8 +839,8 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
               </div>
             </div>
 
-            {/* Right Column: Auto-sliding Bangsaen Food Carousel & Metrics */}
-            <div className="lg:col-span-6 space-y-4">
+            {/* Right Column: Auto-sliding Bangsaen Food Carousel */}
+            <div className="lg:col-span-6 flex flex-col">
 
               {/* Auto-sliding Bangsaen Food Carousel */}
               <div
@@ -848,7 +848,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                 onMouseLeave={() => setIsCarouselHovered(false)}
                 onTouchStart={() => setIsCarouselHovered(true)}
                 onTouchEnd={() => setIsCarouselHovered(false)}
-                className="relative rounded-3xl overflow-hidden shadow-soft-xl border border-stone-200/80 aspect-[16/10] group select-none"
+                className="relative rounded-3xl overflow-hidden shadow-soft-xl border border-stone-200/80 flex-1 min-h-[260px] aspect-[16/10] lg:aspect-auto group select-none"
               >
                 {/* Slides with Cross-Fade Transitions */}
                 {BANGSAEN_CAROUSEL_SLIDES.map((slide, idx) => (
