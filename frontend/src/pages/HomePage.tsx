@@ -37,6 +37,7 @@ import { RestaurantCard } from '../components/restaurant/RestaurantCard';
 import { soundFX } from '../services/sound';
 import { useFilter } from '../context/FilterContext';
 import { useLocation } from '../context/LocationContext';
+import { BANGSAEN_DISHES_DATASET } from '../data/bangsaenDishes';
 
 interface HomePageProps {
   setCurrentPage: (page: string) => void;
@@ -108,135 +109,8 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
     return list;
   }, [allRestaurants, featuredRestaurants, isViewingAll, restaurantSearch, restaurantCategory, restaurantSort]);
 
-  // Mini Interactive Food Roulette Teaser on Hero (Referenced from 100 Authentic Bangsaen Restaurants)
-  const MINI_ROULETTE_DISHES = [
-    {
-      name: 'กะเพรากรรเชียงปูก้อนราดข้าว',
-      category: 'thai',
-      price: '100-220 ฿',
-      tag: 'ปูก้อนเน้นๆ ในตำนาน',
-      restaurantHint: 'ร้านป้าอ่อน กะเพราปู (กอกก๊วน)',
-    },
-    {
-      name: 'เตี๋ยวต้มยำกั้งก้ามปูไข่ลาวา',
-      category: 'noodles',
-      price: '80-140 ฿',
-      tag: 'กั้งสดชามโต',
-      restaurantHint: 'ก๋วยเตี๋ยวหน้ามน บางแสน',
-    },
-    {
-      name: 'ปลากะพงทอดราดน้ำปลา',
-      category: 'seafood',
-      price: '350-420 ฿',
-      tag: 'กรอบนอกนุ่มใน',
-      restaurantHint: 'ครัวกังวาน (แหลมแท่น)',
-    },
-    {
-      name: 'ต้มยำกุ้งมะพร้าวอ่อนหม้อไฟ',
-      category: 'thai',
-      price: '150-250 ฿',
-      tag: 'สูตรเด็ดริมหาด',
-      restaurantHint: 'ดีพร้อม บางแสน (Dee Prom)',
-    },
-    {
-      name: 'ติ่มซำนึ่งสด & บะกุ๊ดเต๋',
-      category: 'thai',
-      price: '25-150 ฿',
-      tag: 'ฮิตติดเทรนด์ ม.',
-      restaurantHint: 'โกปิ๊ฮับ บางแสน (Kopi Hub)',
-    },
-    {
-      name: 'ข้าวต้มปลาอินทรีสดบะเต็ง',
-      category: 'noodles',
-      price: '60-120 ฿',
-      tag: 'ซุปร้อนรอบดึก',
-      restaurantHint: 'ข้าวต้มปลาลุงเจียบ บางแสน',
-    },
-    {
-      name: 'ปูม้านึ่งน้ำจิ้มซีฟู้ดมะนาวสด',
-      category: 'seafood',
-      price: '280-450 ฿',
-      tag: 'ซีฟู้ดเขาสามมุข',
-      restaurantHint: 'ป้าไหม ซีฟู้ด (เขาสามมุข)',
-    },
-    {
-      name: 'คอหมูย่างฉ่ำเตาถ่าน & ส้มตำแซ่บนัว',
-      category: 'thai',
-      price: '50-95 ฿',
-      tag: 'ขวัญใจนิสิต ม.บูรพา',
-      restaurantHint: 'ส้มตำคุณแหม่ม / ป้าแดง ลาบอุบล',
-    },
-    {
-      name: 'ชาบูหมูสไลซ์น้ำซุปดำเข้มข้น',
-      category: 'shabu-bbq',
-      price: '219-299 ฿',
-      tag: 'ก๊วนเพื่อนเลิกเรียน',
-      restaurantHint: 'ชาบูเห็นหมี / ชาบูนางใน บางแสน',
-    },
-    {
-      name: 'หมูกระทะชุดใหญ่ริมทะเลน้ำจิ้มโบราณ',
-      category: 'shabu-bbq',
-      price: '150-280 ฿',
-      tag: 'ปิ้งย่างริมหาดวอน',
-      restaurantHint: 'หมูกระทะริมหาดวอนนภา',
-    },
-    {
-      name: 'ซาชิมิแซลมอน & ทาโกะยากิยักษ์',
-      category: 'japanese',
-      price: '90-250 ฿',
-      tag: 'สไตล์ญี่ปุ่นบางแสน',
-      restaurantHint: 'Toshin Bangsaen (ตลาดญี่ปุ่น)',
-    },
-    {
-      name: 'บิงซูชาไทยเฉาก๊วยหนองมน',
-      category: 'desserts',
-      price: '85-150 ฿',
-      tag: 'หวานฉ่ำชื่นใจ',
-      restaurantHint: 'หน้ามนหนมหวาน (Namon Nomwan)',
-    },
-    {
-      name: 'บัวลอยทรงเครื่องกะทิสดไข่หวาน',
-      category: 'desserts',
-      price: '30-50 ฿',
-      tag: 'ของหวานตำนาน ม.',
-      restaurantHint: 'ป้าอ้วน บัวลอยไข่หวาน บางแสน',
-    },
-    {
-      name: 'ข้าวกะเพราหมูกรอบไข่ดาวสูตรเด็ด',
-      category: 'thai',
-      price: '45-65 ฿',
-      tag: 'ยอดฮิตเด็กหอ',
-      restaurantHint: 'ร้านป้าอ้อย / ซอยสดใส',
-    },
-    {
-      name: 'กุ้งแม่น้ำเผาน้ำจิ้มซีฟู้ดพริกสด',
-      category: 'seafood',
-      price: '250-400 ฿',
-      tag: 'กุ้งสดมันเยิ้ม',
-      restaurantHint: 'เจ๊แอ๊ด ซีฟู้ด (หาดวอนนภา)',
-    },
-    {
-      name: 'ข้าวหมูกรอบพิเศษหนังกรอบสนั่น',
-      category: 'thai',
-      price: '50-80 ฿',
-      tag: 'กรอบสะท้านฟัน',
-      restaurantHint: 'ลุงชิ้น ข้าวหมูกรอบ บางแสน',
-    },
-    {
-      name: 'โรตีชีสเยิ้มราดนมข้นกรอบนอกนุ่มใน',
-      category: 'desserts',
-      price: '35-55 ฿',
-      tag: 'ของหวานรอบดึก',
-      restaurantHint: 'โรตีกรอบ หน้า ม.บูรพา',
-    },
-    {
-      name: 'เอสเพรสโซเย็น & ครัวซองต์เนยฝรั่งเศส',
-      category: 'cafe',
-      price: '70-120 ฿',
-      tag: 'นั่งชิลวิวทะเล',
-      restaurantHint: 'Way Coffee House / คาเฟ่ริมหาด',
-    },
-  ];
+  // Mini Interactive Food Roulette Teaser on Hero (340+ Authentic Dishes from 100 Bangsaen Restaurants)
+  const MINI_ROULETTE_DISHES = BANGSAEN_DISHES_DATASET;
 
   const [teaserIndex, setTeaserIndex] = useState(0);
   const [isTeaserRolling, setIsTeaserRolling] = useState(false);
@@ -623,15 +497,15 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                     </div>
                     <div>
                       <h3 className="font-extrabold text-sm text-darkbrown font-thai">
-                        สุ่มจานด่วนทดลองเล่น
+                        สุ่มจานด่วนทดลองเล่น (340+ เมนู)
                       </h3>
                       <p className="text-[11px] text-stone-500">
-                        แตะเพื่อดูไอเดียเมนูเด็ดบางแสนวันนี้
+                        แตะเพื่อสุ่มไอเดียเมนูเด็ดจาก 100 ร้านแท้บางแสน
                       </p>
                     </div>
                   </div>
                   <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-brand-600 text-white font-bold uppercase tracking-wider">
-                    Roulette
+                    {BANGSAEN_DISHES_DATASET.length}+ Dishes
                   </span>
                 </div>
 
