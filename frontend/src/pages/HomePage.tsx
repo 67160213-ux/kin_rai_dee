@@ -36,7 +36,9 @@ import {
   RotateCw,
   ExternalLink,
   Swords,
+  Trophy,
 } from 'lucide-react';
+import confetti from 'canvas-confetti';
 import { Restaurant, Category } from '../types';
 import { api } from '../services/api';
 import { RestaurantCard } from '../components/restaurant/RestaurantCard';
@@ -74,6 +76,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
   const [hasRevealed, setHasRevealed] = useState<boolean>(false);
   const [recentPlaceIds, setRecentPlaceIds] = useState<string[]>([]);
   const [showFullscreenBattle, setShowFullscreenBattle] = useState<boolean>(false);
+  const [showWinnerModal, setShowWinnerModal] = useState<boolean>(false);
   const [copiedAddress, setCopiedAddress] = useState<boolean>(false);
   const wheelSectionRef = React.useRef<HTMLDivElement>(null);
 
@@ -342,6 +345,15 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
   const handleSpinEndHome = () => {
     setIsSpinning(false);
     setHasRevealed(true);
+    setShowWinnerModal(true);
+    soundFX.playWin();
+    try {
+      confetti({
+        particleCount: 140,
+        spread: 85,
+        origin: { y: 0.45 },
+      });
+    } catch {}
     if (selectedWinner) {
       addHistory(selectedWinner, filters.mode || 'fair', {
         category: filters.category,
@@ -393,10 +405,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
             
             {/* Left Column: Headline & Quick Filter Station */}
-            <div className="lg:col-span-6 flex flex-col justify-between space-y-4 sm:space-y-6 text-center lg:text-left">
+            <div className="lg:col-span-6 flex flex-col justify-start space-y-3 sm:space-y-4 text-center lg:text-left">
               
               {/* Main Headline Block (Above the white box) */}
-              <div className="space-y-3 sm:space-y-4">
+              <div className="space-y-2.5 sm:space-y-3">
                 {/* Tagline Pill */}
                 <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cream border border-orange-200 text-brand-700 text-xs md:text-sm font-bold shadow-xs">
                   <Sparkles className="w-4 h-4 text-brand-500 animate-pulse" />
@@ -418,7 +430,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
               </div>
 
               {/* Quick Filter & Spin Card (Hero Interactive Box) - White box starts right here */}
-              <div className="bg-white p-5 sm:p-6 rounded-3xl border-2 border-orange-200/90 shadow-soft-xl text-left space-y-4">
+              <div className="bg-white p-5 sm:p-6 rounded-3xl border-2 border-orange-200/90 shadow-soft-xl text-left space-y-4 flex-1 flex flex-col justify-between">
                 
                 {/* Real location reference pill */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-100 text-xs">
@@ -674,85 +686,42 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                   />
                 </div>
 
-                {/* Winner Reveal Card */}
+                {/* Under-Wheel Status & Controls (Constant height to preserve layout alignment) */}
                 {hasRevealed && selectedWinner ? (
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/70 border-2 border-brand-500 text-left space-y-3 animate-fadeIn shadow-md">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-brand-500 animate-ping" />
-                        <span className="text-xs font-extrabold text-brand-700 uppercase tracking-wide">
-                          ร้านที่คุณสุ่มได้!
-                        </span>
-                      </div>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white text-brand-700 border border-brand-200 shadow-2xs">
-                        {selectedWinner.category_name}
-                      </span>
-                    </div>
+                  <div className="flex items-center justify-between pt-1 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playClick();
+                        setShowWinnerModal(true);
+                      }}
+                      className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 font-bold border border-amber-300 transition-all cursor-pointer text-left truncate max-w-[62%] group shadow-2xs"
+                      title="แตะเพื่อเปิดดูผลสุ่มและนำทาง"
+                    >
+                      <Trophy className="w-4 h-4 text-amber-600 shrink-0 group-hover:scale-110 transition-transform" />
+                      <span className="truncate">สุ่มได้: {selectedWinner.name}</span>
+                      <span className="text-brand-600 underline text-[11px] shrink-0">(ดูผลสุ่ม)</span>
+                    </button>
 
-                    <div className="flex items-start gap-3">
-                      <img
-                        src={selectedWinner.photo_url || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200&auto=format&fit=crop'}
-                        alt={selectedWinner.name}
-                        className="w-16 h-16 rounded-xl object-cover border border-amber-200 shadow-inner shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-extrabold text-base text-darkbrown truncate font-thai">
-                          {selectedWinner.name}
-                        </h4>
-                        <p className="text-xs text-stone-500 truncate mt-0.5">
-                          {selectedWinner.address}
-                        </p>
-                        <div className="flex items-center gap-3 mt-1.5 text-xs">
-                          <span className="font-bold text-darkbrown flex items-center gap-1">
-                            <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                            <span>{selectedWinner.rating.toFixed(1)}</span>
-                          </span>
-                          <span className="font-bold text-brand-600">
-                            {selectedWinner.verified_price_min
-                              ? `${selectedWinner.verified_price_min} - ${selectedWinner.verified_price_max} ฿`
-                              : 'งบสบายกระเป๋า'}
-                          </span>
-                          {selectedWinner.distance_km !== undefined && (
-                            <span className="text-stone-500">
-                              ห่าง {formatDistance(selectedWinner.distance_km)}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Winner Actions */}
-                    <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-amber-200/60">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
-                        onClick={() => onViewDetails(selectedWinner)}
-                        className="flex-1 py-2 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                        onClick={handleSpinHome}
+                        className="py-1.5 px-3 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
                       >
-                        <Utensils className="w-3.5 h-3.5" />
-                        <span>ดูเมนูเด็ด & รายละเอียด</span>
+                        <RotateCw className="w-3.5 h-3.5 text-brand-600" />
+                        <span>สุ่มใหม่</span>
                       </button>
-                      <a
-                        href={`https://www.google.com/maps/dir/?api=1&destination=${selectedWinner.latitude},${selectedWinner.longitude}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="py-2 px-3 rounded-xl bg-white hover:bg-stone-50 text-darkbrown border border-amber-300 font-bold text-xs shadow-2xs flex items-center justify-center gap-1 transition-all"
-                      >
-                        <Navigation className="w-3.5 h-3.5 text-brand-600" />
-                        <span>นำทาง Maps</span>
-                      </a>
                       <button
                         type="button"
                         onClick={() => {
-                          const text = `${selectedWinner.name} ${selectedWinner.address}`;
-                          navigator.clipboard.writeText(text);
-                          setCopiedAddress(true);
-                          setTimeout(() => setCopiedAddress(false), 2000);
+                          soundFX.playClick();
+                          setShowFullscreenBattle(true);
                         }}
-                        className="py-2 px-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs flex items-center justify-center gap-1 transition-all cursor-pointer"
-                        title="คัดลอกที่อยู่ไปเรียกรถ Grab หรือ Bolt"
+                        className="p-1.5 rounded-xl hover:bg-stone-100 text-stone-400 hover:text-brand-600 transition-colors cursor-pointer"
+                        title="โหมดดวล VS เต็มจอ"
                       >
-                        {copiedAddress ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-brand-600" />}
-                        <span>{copiedAddress ? 'คัดลอกที่อยู่แล้ว' : 'คัดลอกไปเรียกรถ'}</span>
+                        <Swords className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -1327,6 +1296,134 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
         restaurants={allRestaurants.length > 0 ? allRestaurants : wheelCandidates}
         onViewDetails={onViewDetails}
       />
+
+      {/* Homepage Winner Celebration Modal (Zero CLS & Keeps Hero Columns Permanently Aligned) */}
+      {showWinnerModal && selectedWinner && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/80 backdrop-blur-md animate-fadeIn">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-2xl relative border-2 border-brand-500 space-y-4 animate-scaleUp text-left">
+            {/* Close Button */}
+            <button
+              type="button"
+              onClick={() => setShowWinnerModal(false)}
+              className="absolute top-4 right-4 p-2 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 transition-colors cursor-pointer"
+              title="ปิดหน้าต่าง (Esc)"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Header Celebration Pill */}
+            <div className="flex items-center gap-3 pr-8">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 to-brand-500 text-white flex items-center justify-center shadow-md shadow-brand-500/20 shrink-0">
+                <Trophy className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-brand-600 block">
+                  ร้านที่คุณสุ่มได้! • ยินดีด้วยมื้อนี้กินร้านนี้เลย
+                </span>
+                <h3 className="text-xl sm:text-2xl font-black text-darkbrown font-thai leading-snug line-clamp-1">
+                  {selectedWinner.name}
+                </h3>
+              </div>
+            </div>
+
+            {/* Photo Banner */}
+            <div className="relative h-48 sm:h-56 rounded-2xl overflow-hidden bg-stone-100 border border-stone-200 shadow-inner">
+              <img
+                src={selectedWinner.photo_url || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600&auto=format&fit=crop'}
+                alt={selectedWinner.name}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-darkbrown/85 via-transparent to-transparent pointer-events-none" />
+              
+              <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-xs font-bold">
+                {selectedWinner.category_name}
+              </div>
+
+              <div className="absolute bottom-3 inset-x-3 flex items-center justify-between text-xs text-white">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/60 backdrop-blur-md text-amber-300 font-extrabold">
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                  <span>{selectedWinner.rating.toFixed(1)}</span>
+                  <span className="text-stone-300 font-normal">({selectedWinner.user_ratings_total || 50}+ รีวิว)</span>
+                </div>
+                <span className="px-2.5 py-1 rounded-xl bg-black/60 backdrop-blur-md text-emerald-300 font-bold">
+                  {selectedWinner.verified_price_min
+                    ? `${selectedWinner.verified_price_min} - ${selectedWinner.verified_price_max} ฿`
+                    : 'งบสบายกระเป๋า'}
+                </span>
+              </div>
+            </div>
+
+            {/* Address & Real Distance */}
+            <div className="p-3 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-1 text-xs">
+              <div className="flex items-start gap-1.5 text-stone-700">
+                <MapPin className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
+                <span className="font-medium line-clamp-1">{selectedWinner.address}</span>
+              </div>
+              {selectedWinner.distance_km !== undefined && (
+                <div className="pl-5 text-amber-800 font-bold">
+                  ระยะทางจริง: {formatDistance(selectedWinner.distance_km)}
+                </div>
+              )}
+            </div>
+
+            {/* Primary Navigation & Ride-Hailing CTAs */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&destination=${selectedWinner.latitude},${selectedWinner.longitude}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5 transition-all text-center"
+              >
+                <Navigation className="w-4 h-4" />
+                <span>นำทาง Google Maps</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const text = `${selectedWinner.name} ${selectedWinner.address}`;
+                  navigator.clipboard.writeText(text);
+                  setCopiedAddress(true);
+                  setTimeout(() => setCopiedAddress(false), 2000);
+                }}
+                className="py-3 px-4 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                title="คัดลอกที่อยู่ไปเรียกรถ Grab หรือ Bolt"
+              >
+                {copiedAddress ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-brand-600" />}
+                <span>{copiedAddress ? 'คัดลอกที่อยู่แล้ว' : 'คัดลอกไปเรียกรถ'}</span>
+              </button>
+            </div>
+
+            {/* Secondary Actions: Detail Modal & Re-spin */}
+            <div className="pt-2 border-t border-stone-100 flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowWinnerModal(false);
+                  onViewDetails(selectedWinner);
+                }}
+                className="py-2.5 px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-darkbrown font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Utensils className="w-3.5 h-3.5 text-brand-600" />
+                <span>ดูรายละเอียดร้าน & รีวิว</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowWinnerModal(false);
+                  handleSpinHome();
+                }}
+                className="py-2.5 px-4 rounded-xl bg-gradient-to-r from-brand-600 to-amber-500 hover:from-brand-700 hover:to-amber-600 text-white font-extrabold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-95"
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+                <span>หมุนสุ่มใหม่อีกรอบ!</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
 
     </div>
   );
