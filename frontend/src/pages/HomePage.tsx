@@ -389,32 +389,34 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
           {/* Primary Row: Quick Filter Box (รูป 1 + Headline รวมอยู่ทางซ้ายอันเดียว) & Live Wheel Station (รูป 2) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
             
-            {/* Left Column: Unified Headline & Quick Filter Station (รวมอยู่ทางซ้ายอันเดียว) */}
-            <div className="lg:col-span-6 flex flex-col">
-              <div className="bg-white p-5 sm:p-6 rounded-3xl border-2 border-orange-200/90 shadow-soft-xl text-left flex-1 flex flex-col justify-between space-y-4">
-                
-                {/* Headline Section inside Card */}
-                <div className="space-y-2 pb-3 border-b border-orange-100">
-                  {/* Tagline Pill */}
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cream border border-orange-200 text-brand-700 text-xs font-bold shadow-2xs">
-                    <Sparkles className="w-3.5 h-3.5 text-brand-500 animate-pulse" />
-                    <span>กินไรดี บางแสน? • รวม 100 ร้านเด็ดรอบ ม.บูรพา</span>
-                  </div>
-
-                  {/* Main Headline */}
-                  <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-darkbrown font-thai tracking-tight leading-tight">
-                    วันนี้กินอะไรดี? <br />
-                    <span className="bg-gradient-to-r from-brand-600 via-amber-500 to-brand-500 bg-clip-text text-transparent">
-                      ให้เราช่วยสุ่มมื้ออร่อยให้คุณ
-                    </span>
-                  </h1>
-
-                  {/* Subheadline */}
-                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed font-normal">
-                    เลิกเถียงกันในกลุ่ม สุ่มร้านเด็ดรอบหาดบางแสน หาดวอนนภา และรอบ ม.บูรพา พร้อมนำทาง Google Maps ทันที <span className="font-bold text-emerald-600">ใช้งานได้ทันที ไม่ต้องสมัครสมาชิกหรือ Login!</span>
-                  </p>
+            {/* Left Column: Headline & Quick Filter Station */}
+            <div className="lg:col-span-6 flex flex-col justify-between space-y-4 sm:space-y-6 text-center lg:text-left">
+              
+              {/* Main Headline Block (Above the white box) */}
+              <div className="space-y-3 sm:space-y-4">
+                {/* Tagline Pill */}
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cream border border-orange-200 text-brand-700 text-xs md:text-sm font-bold shadow-xs">
+                  <Sparkles className="w-4 h-4 text-brand-500 animate-pulse" />
+                  <span>กินไรดี บางแสน? • รวม 100 ร้านเด็ดรอบ ม.บูรพา</span>
                 </div>
 
+                {/* Main Headline */}
+                <h1 className="text-3xl sm:text-5xl lg:text-5xl font-extrabold text-darkbrown font-thai tracking-tight leading-tight">
+                  วันนี้กินอะไรดี? <br />
+                  <span className="bg-gradient-to-r from-brand-600 via-amber-500 to-brand-500 bg-clip-text text-transparent">
+                    ให้เราช่วยสุ่มมื้ออร่อยให้คุณ
+                  </span>
+                </h1>
+
+                {/* Subheadline */}
+                <p className="max-w-2xl mx-auto lg:mx-0 text-sm sm:text-base text-stone-600 leading-relaxed font-normal">
+                  เลิกเถียงกันในกลุ่ม สุ่มร้านเด็ดรอบหาดบางแสน หาดวอนนภา และรอบ ม.บูรพา พร้อมนำทาง Google Maps ทันที <span className="font-bold text-emerald-600">ใช้งานได้ทันที ไม่ต้องสมัครสมาชิกหรือ Login!</span>
+                </p>
+              </div>
+
+              {/* Quick Filter & Spin Card (Hero Interactive Box) - White box starts right here */}
+              <div className="bg-white p-5 sm:p-6 rounded-3xl border-2 border-orange-200/90 shadow-soft-xl text-left space-y-4">
+                
                 {/* Real location reference pill */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-100 text-xs">
                   <div className="flex items-center gap-1.5 text-stone-600">
