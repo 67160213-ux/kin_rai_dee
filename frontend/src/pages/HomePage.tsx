@@ -945,22 +945,6 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                 </button>
               </div>
 
-              {/* Floating Social Proof Metrics */}
-              <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="p-3 rounded-2xl bg-white border border-stone-200/80 shadow-soft">
-                  <span className="text-lg font-extrabold text-brand-600 font-thai block">100+</span>
-                  <span className="text-[11px] text-stone-500">ร้านแท้ในบางแสน</span>
-                </div>
-                <div className="p-3 rounded-2xl bg-white border border-stone-200/80 shadow-soft">
-                  <span className="text-lg font-extrabold text-emerald-600 font-thai block">40 ฿</span>
-                  <span className="text-[11px] text-stone-500">งบประหยัดนิสิต</span>
-                </div>
-                <div className="p-3 rounded-2xl bg-white border border-stone-200/80 shadow-soft">
-                  <span className="text-lg font-extrabold text-amber-500 font-thai block">4.0+</span>
-                  <span className="text-[11px] text-stone-500">เรตติ้งคัดกรอง</span>
-                </div>
-              </div>
-
             </div>
 
           </div>
