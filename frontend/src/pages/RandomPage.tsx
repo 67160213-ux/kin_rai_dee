@@ -45,6 +45,7 @@ import { SpinningWheel } from '../components/random/SpinningWheel';
 import { getSignatureDishes, getRandomDish } from '../services/dishService';
 import { ShareCardModal } from '../components/restaurant/ShareCardModal';
 import { BattleFullscreenModal } from '../components/battle/BattleFullscreenModal';
+import { getGoogleMapsDirUrl } from '../utils/mapUtils';
 
 interface RandomPageProps {
   setCurrentPage: (page: string) => void;
@@ -255,7 +256,7 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
 
   const openGoogleMaps = (restaurant: Restaurant) => {
     soundFX.playClick();
-    const url = `https://www.google.com/maps/dir/?api=1&destination=${restaurant.latitude},${restaurant.longitude}&destination_place_id=${restaurant.place_id}`;
+    const url = getGoogleMapsDirUrl(restaurant);
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -265,7 +266,7 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
     const priceText = restaurant.verified_price_min
       ? `${restaurant.verified_price_min} - ${restaurant.verified_price_max} บ.`
       : 'งบสบายกระเป๋า';
-    const mapUrl = `https://www.google.com/maps/dir/?api=1&destination=${restaurant.latitude},${restaurant.longitude}`;
+    const mapUrl = getGoogleMapsDirUrl(restaurant);
     const dishPart = selectedDish ? `\nเมนูเด็ดที่สุ่มได้: ${selectedDish}` : '';
     const text = `วันนี้วงล้อฟันธงแล้ว!\nมื้อนี้ไปกินที่: ${restaurant.name} (${restaurant.category_name || 'อาหาร'})${dishPart}\nรีวิว ${restaurant.rating} ดาว\nห่างจาก ${location.name}: ${distText}\nงบประมาณ: ~${priceText}\nนำทาง Google Maps: ${mapUrl}\n\nสุ่มร้านเด็ดบางแสนได้ที่ Kin Rai Dee Bangsaen!`;
 
@@ -298,7 +299,7 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
     const priceText = restaurant.verified_price_min
       ? `${restaurant.verified_price_min} - ${restaurant.verified_price_max} บ.`
       : 'งบสบายกระเป๋า';
-    const mapUrl = `https://www.google.com/maps/dir/?api=1&destination=${restaurant.latitude},${restaurant.longitude}`;
+    const mapUrl = getGoogleMapsDirUrl(restaurant);
     const dishPart = selectedDish ? `\nเมนูเด็ดที่สุ่มได้: ${selectedDish}` : '';
     const text = `วงล้อ Kin Rai Dee บางแสน เลือกแล้ว!\nร้าน: ${restaurant.name} (${restaurant.category_name || 'อาหาร'})${dishPart}\nเรตติ้ง: ${restaurant.rating} ดาว\nระยะทาง: ${distText} จาก ${location.name}\nงบประมาณ: ~${priceText}\nนำทาง Google Maps: ${mapUrl}`;
     navigator.clipboard.writeText(text);

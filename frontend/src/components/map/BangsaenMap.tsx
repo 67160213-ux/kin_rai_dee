@@ -3,6 +3,7 @@ import L from 'leaflet';
 import { LocateFixed, MapPin, Layers } from 'lucide-react';
 import { Restaurant } from '../../types';
 import { LocationInfo } from '../../context/LocationContext';
+import { getGoogleMapsDirUrl } from '../../utils/mapUtils';
 
 interface BangsaenMapProps {
   restaurants: Restaurant[];
@@ -236,25 +237,41 @@ export const BangsaenMap: React.FC<BangsaenMapProps> = ({
           <div style="font-size: 10px; color: #78716c; margin-bottom: 8px;">
             ${restaurant.category_name || 'อาหารทั่วไป'} • ${restaurant.address}
           </div>
-          <button id="view-detail-${restaurant.restaurant_id}" style="
-            width: 100%;
-            background: linear-gradient(135deg, #FF7A1A 0%, #E56000 100%);
-            color: #FFFFFF;
-            border: none;
-            border-radius: 12px;
-            min-height: 44px;
-            padding: 10px 0;
-            font-size: 13px;
-            font-weight: 800;
-            cursor: pointer;
-            box-shadow: 0 4px 10px rgba(229, 96, 0, 0.3);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-          ">
-            <span>ดูรายละเอียดร้านนี้</span>
-          </button>
+          <div style="display: flex; gap: 6px; margin-top: 6px;">
+            <button id="view-detail-${restaurant.restaurant_id}" style="
+              flex: 1;
+              background: linear-gradient(135deg, #FF7A1A 0%, #E56000 100%);
+              color: #FFFFFF;
+              border: none;
+              border-radius: 10px;
+              min-height: 38px;
+              padding: 6px 4px;
+              font-size: 12px;
+              font-weight: 800;
+              cursor: pointer;
+              box-shadow: 0 2px 6px rgba(229, 96, 0, 0.3);
+            ">
+              ดูรายละเอียด
+            </button>
+            <a href="${getGoogleMapsDirUrl(restaurant)}" target="_blank" rel="noopener noreferrer" style="
+              flex: 1;
+              background: #F3F4F6;
+              color: #382B24;
+              border: 1px solid #E5E7EB;
+              border-radius: 10px;
+              min-height: 38px;
+              padding: 6px 4px;
+              font-size: 12px;
+              font-weight: 700;
+              text-decoration: none;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 4px;
+            ">
+              นำทาง Maps
+            </a>
+          </div>
         </div>
       `;
 

@@ -50,6 +50,7 @@ import { useHistory } from '../context/HistoryContext';
 import { SpinningWheel } from '../components/random/SpinningWheel';
 import { BANGSAEN_DISHES_DATASET } from '../data/bangsaenDishes';
 import { BattleFullscreenModal } from '../components/battle/BattleFullscreenModal';
+import { getGoogleMapsDirUrl } from '../utils/mapUtils';
 
 interface HomePageProps {
   setCurrentPage: (page: string) => void;
@@ -1388,7 +1389,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
             {/* Primary Navigation & Ride-Hailing CTAs */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
               <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${selectedWinner.latitude},${selectedWinner.longitude}`}
+                href={getGoogleMapsDirUrl(selectedWinner)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5 transition-all text-center"

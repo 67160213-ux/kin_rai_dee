@@ -24,6 +24,7 @@ import { soundFX } from '../../services/sound';
 import { getSignatureDishes } from '../../services/dishService';
 import { useLocation } from '../../context/LocationContext';
 import { useHistory } from '../../context/HistoryContext';
+import { getGoogleMapsDirUrl } from '../../utils/mapUtils';
 
 interface BattleFullscreenModalProps {
   isOpen: boolean;
@@ -390,7 +391,7 @@ export const BattleFullscreenModal: React.FC<BattleFullscreenModalProps> = ({
             {/* Victory Actions */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
               <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${selectedWinner.latitude},${selectedWinner.longitude}`}
+                href={getGoogleMapsDirUrl(selectedWinner)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="py-3 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5 transition-all"

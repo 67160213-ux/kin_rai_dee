@@ -3,6 +3,7 @@ import { Star, MapPin, Navigation, Heart, CheckCircle2, Clock, Car, Footprints, 
 import { Restaurant } from '../../types';
 import { useFavorites } from '../../context/FavoritesContext';
 import { soundFX } from '../../services/sound';
+import { getGoogleMapsDirUrl } from '../../utils/mapUtils';
 
 interface RestaurantCardProps {
   restaurant: Restaurant;
@@ -23,7 +24,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({ restaurant, onSe
   const handleNavigation = (e: React.MouseEvent) => {
     e.stopPropagation();
     soundFX.playClick();
-    const mapUrl = `https://www.google.com/maps/dir/?api=1&destination=${restaurant.latitude},${restaurant.longitude}&destination_place_id=${restaurant.place_id}`;
+    const mapUrl = getGoogleMapsDirUrl(restaurant);
     window.open(mapUrl, '_blank', 'noopener,noreferrer');
   };
 

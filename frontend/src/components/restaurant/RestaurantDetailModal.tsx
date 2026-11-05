@@ -23,6 +23,7 @@ import {
 import { Restaurant } from '../../types';
 import { useFavorites } from '../../context/FavoritesContext';
 import { soundFX } from '../../services/sound';
+import { getGoogleMapsDirUrl } from '../../utils/mapUtils';
 import { getSignatureDishes } from '../../services/dishService';
 import { ShareCardModal } from './ShareCardModal';
 
@@ -112,7 +113,7 @@ export const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({ re
 
   const openGoogleMaps = () => {
     soundFX.playClick();
-    const url = `https://www.google.com/maps/dir/?api=1&destination=${restaurant.latitude},${restaurant.longitude}&destination_place_id=${restaurant.place_id}`;
+    const url = getGoogleMapsDirUrl(restaurant);
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -392,7 +393,7 @@ export const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({ re
 
             <a
               href={`https://line.me/R/msg/text/?${encodeURIComponent(
-                `กินไรดี บางแสน ชวนไปกินที่ร้าน: ${restaurant.name} (${restaurant.category_name || 'อาหาร'})\nรีวิว ${restaurant.rating} ดาว\nพิกัด: ${restaurant.address}\nแผนที่: https://www.google.com/maps/dir/?api=1&destination=${restaurant.latitude},${restaurant.longitude}`
+                `กินไรดี บางแสน ชวนไปกินที่ร้าน: ${restaurant.name} (${restaurant.category_name || 'อาหาร'})\nรีวิว ${restaurant.rating} ดาว\nพิกัด: ${restaurant.address}\nแผนที่ Google Maps: ${getGoogleMapsDirUrl(restaurant)}`
               )}`}
               target="_blank"
               rel="noopener noreferrer"
