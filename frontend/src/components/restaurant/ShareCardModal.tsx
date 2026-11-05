@@ -1,0 +1,332 @@
+import React, { useRef, useState } from 'react';
+import html2canvas from 'html2canvas';
+import {
+  X,
+  Download,
+  Share2,
+  Check,
+  Star,
+  MapPin,
+  UtensilsCrossed,
+  CheckCircle2,
+  Sparkles,
+  Edit2,
+  QrCode,
+  AlertCircle,
+} from 'lucide-react';
+import { Restaurant } from '../../types';
+import { soundFX } from '../../services/sound';
+
+interface ShareCardModalProps {
+  restaurant: Restaurant | null;
+  selectedDish?: string | null;
+  onClose: () => void;
+}
+
+export const ShareCardModal: React.FC<ShareCardModalProps> = ({
+  restaurant,
+  selectedDish: initialDish,
+  onClose,
+}) => {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [currentDish, setCurrentDish] = useState<string>(
+    initialDish || (restaurant?.signature_dishes?.[0] ?? 'เมนูเด็ดประจำร้าน')
+  );
+  const [isEditingDish, setIsEditingDish] = useState(false);
+  const [tempDishText, setTempDishText] = useState(currentDish);
+  const [downloading, setDownloading] = useState(false);
+  const [shared, setShared] = useState(false);
+  const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  if (!restaurant) return null;
+
+  const handleDownload = async () => {
+    if (!cardRef.current) return;
+    setDownloading(true);
+    setErrorMessage(null);
+    soundFX.playClick();
+
+    try {
+      const canvas = await html2canvas(cardRef.current, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: '#1E140F',
+        logging: false,
+      });
+
+      const image = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = image;
+      link.download = `kinraidee-${restaurant.name.replace(/\s+/g, '-')}.png`;
+      link.click();
+      soundFX.playWin();
+      setDownloadSuccess(true);
+      setTimeout(() => setDownloadSuccess(false), 2500);
+    } catch (err: any) {
+      console.error('Failed to generate share card image:', err);
+      setErrorMessage('เกิดข้อผิดพลาดในการสร้างภาพ กรุณาลองอีกครั้ง');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (!cardRef.current) return;
+    setDownloading(true);
+    setErrorMessage(null);
+    soundFX.playClick();
+
+    try {
+      const canvas = await html2canvas(cardRef.current, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: '#1E140F',
+        logging: false,
+      });
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          handleDownload();
+          return;
+        }
+        const file = new File([blob], `${restaurant.name}.png`, { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: `มื้อนี้กินที่: ${restaurant.name}`,
+              text: `วงล้อ Kin Rai Dee บางแสน เลือกแล้ว! ไปกินที่ ${restaurant.name} เมนู ${currentDish}`,
+              files: [file],
+            });
+            setShared(true);
+            setTimeout(() => setShared(false), 2000);
+            return;
+          } catch {
+            // User cancelled share
+          }
+        }
+
+        // Fallback to direct download
+        handleDownload();
+      });
+    } catch (err) {
+      console.error('Share error:', err);
+      handleDownload();
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const handleSaveCustomDish = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (tempDishText.trim()) {
+      setCurrentDish(tempDishText.trim());
+      setIsEditingDish(false);
+      soundFX.playClick();
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-darkbrown/80 backdrop-blur-md animate-fadeIn">
+      <div className="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl relative border border-orange-100 space-y-4">
+        
+        {/* Modal Top Bar */}
+        <div className="flex items-center justify-between pb-2 border-b border-stone-100">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-darkbrown font-thai">
+            <Sparkles className="w-4 h-4 text-brand-500" />
+            <span>การ์ดสตอรี่สำหรับแชร์ (Story Card)</span>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-full hover:bg-stone-100 text-stone-500 transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* The Actual Shareable Story Card (Rendered & Captured) */}
+        <div className="overflow-hidden rounded-2xl shadow-lg border border-stone-800">
+          <div
+            ref={cardRef}
+            className="w-full bg-gradient-to-b from-[#1C120C] via-[#2A1A12] to-[#120B07] text-white p-6 space-y-4 font-sans select-none"
+            style={{ minHeight: '480px' }}
+          >
+            {/* Top Brand Header */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-500 to-amber-500 flex items-center justify-center text-white shadow-md">
+                  <UtensilsCrossed className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-extrabold text-sm tracking-tight text-white font-thai leading-none">
+                    กินไรดี <span className="text-brand-400">บางแสน?</span>
+                  </h4>
+                  <p className="text-[9px] text-stone-400 font-thai">วงล้อสุ่มร้านเด็ด ม.บูรพา</p>
+                </div>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-400 border border-brand-500/30 text-[10px] font-bold">
+                มื้อนี้ฟันธงแล้ว
+              </span>
+            </div>
+
+            {/* Restaurant Photo Frame */}
+            <div className="relative aspect-[4/3] rounded-2xl overflow-hidden shadow-inner border border-white/10 bg-stone-900">
+              <img
+                src={restaurant.photo_url || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800&auto=format&fit=crop'}
+                alt={restaurant.name}
+                crossOrigin="anonymous"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+              
+              <div className="absolute top-2.5 left-2.5 bg-black/60 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white flex items-center gap-1 border border-white/10">
+                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                <span>{restaurant.rating.toFixed(1)}</span>
+                <span className="text-stone-300 font-normal">({restaurant.user_ratings_total})</span>
+              </div>
+
+              {restaurant.category_name && (
+                <div className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-extrabold shadow-sm">
+                  {restaurant.category_name}
+                </div>
+              )}
+            </div>
+
+            {/* Restaurant Info */}
+            <div className="space-y-1">
+              <h3 className="text-xl font-extrabold text-white font-thai leading-snug">
+                {restaurant.name}
+              </h3>
+              <div className="flex items-center gap-1.5 text-xs text-stone-300">
+                <MapPin className="w-3 h-3 text-brand-400 shrink-0" />
+                <span className="truncate">{restaurant.address}</span>
+              </div>
+            </div>
+
+            {/* Signature Dish Highlight Box (Editable) */}
+            <div className="p-3 rounded-2xl bg-gradient-to-r from-brand-900/60 to-amber-900/40 border border-brand-500/40 space-y-1">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1 text-[10px] font-extrabold text-amber-300 uppercase tracking-wider">
+                  <Sparkles className="w-3 h-3" />
+                  <span>เมนูเด็ดที่จะสั่งมื้อนี้:</span>
+                </div>
+                {!isEditingDish && (
+                  <button
+                    onClick={() => {
+                      setTempDishText(currentDish);
+                      setIsEditingDish(true);
+                    }}
+                    className="text-[10px] text-brand-300 hover:text-white flex items-center gap-0.5 underline transition-colors"
+                    title="แก้ไขชื่อเมนูตามใจคุณ"
+                  >
+                    <Edit2 className="w-2.5 h-2.5" />
+                    <span>พิมพ์เมนูเอง</span>
+                  </button>
+                )}
+              </div>
+
+              {isEditingDish ? (
+                <form onSubmit={handleSaveCustomDish} className="flex items-center gap-1.5 pt-1">
+                  <input
+                    type="text"
+                    value={tempDishText}
+                    onChange={(e) => setTempDishText(e.target.value)}
+                    placeholder="พิมพ์ชื่อเมนูที่คุณอยากกิน..."
+                    className="flex-1 px-2.5 py-1 rounded-lg bg-black/60 border border-brand-400 text-xs text-white placeholder-stone-500 focus:outline-none"
+                    autoFocus
+                  />
+                  <button
+                    type="submit"
+                    className="px-2.5 py-1 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shrink-0"
+                  >
+                    บันทึก
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingDish(false)}
+                    className="px-2 py-1 rounded-lg bg-stone-800 text-stone-300 hover:text-white text-xs shrink-0"
+                  >
+                    ยกเลิก
+                  </button>
+                </form>
+              ) : (
+                <p className="font-extrabold text-sm text-white font-thai leading-snug">
+                  {currentDish}
+                </p>
+              )}
+            </div>
+
+            {/* Bottom Card Watermark & QR Code (Enhancement) */}
+            <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-stone-400">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1 font-semibold text-stone-300">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                  <span>ร้านจริงในบางแสน ชลบุรี</span>
+                </div>
+                <p className="text-[9px] text-stone-400">สแกนโค้ดเปิดพิกัด Google Maps</p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="p-1 rounded-lg bg-white shadow-sm flex items-center justify-center">
+                  <QrCode className="w-6 h-6 text-stone-900" />
+                </div>
+                <div className="text-right">
+                  <span className="font-mono text-brand-400 font-bold block text-[10px]">kinraidee</span>
+                  <span className="text-[8px] text-stone-500">.bangsaen</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Feedback alerts */}
+        {downloadSuccess && (
+          <p className="text-center text-xs text-emerald-600 font-bold animate-fadeIn">
+            บันทึกรูปภาพการ์ดสตอรี่ลงเครื่องเรียบร้อยแล้ว
+          </p>
+        )}
+        {errorMessage && (
+          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-1.5 animate-fadeIn">
+            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
+        {/* Action Buttons */}
+        <div className="space-y-2 pt-1">
+          <button
+            onClick={handleNativeShare}
+            disabled={downloading}
+            className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-brand-600 via-amber-600 to-brand-700 hover:from-brand-700 hover:to-amber-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 active:scale-98 disabled:opacity-50"
+          >
+            {shared ? (
+              <>
+                <Check className="w-4 h-4 text-white" />
+                <span>แชร์เรียบร้อยแล้ว!</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="w-4 h-4" />
+                <span>แชร์ลง IG Stories / LINE</span>
+              </>
+            )}
+          </button>
+
+          <button
+            onClick={handleDownload}
+            disabled={downloading}
+            className="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+          >
+            <Download className="w-4 h-4 text-stone-600" />
+            <span>{downloading ? 'กำลังสร้างรูปภาพ...' : 'บันทึกรูปภาพลงเครื่อง (PNG)'}</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+};
+

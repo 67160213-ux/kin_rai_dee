@@ -1,0 +1,32 @@
+{
+  "name": "กินไรดี บางแสน - KIN RAI DEE BANGSAEN",
+  "short_name": "กินไรดี บางแสน",
+  "description": "แอปสุ่มร้านอาหารบางแสนและ ม.บูรพา ช่วยเลือกร้านเด็ดใน 1 วินาที พร้อมเมนูเด็ดและนำทาง Google Maps",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fffaf5",
+  "theme_color": "#ea580c",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
+

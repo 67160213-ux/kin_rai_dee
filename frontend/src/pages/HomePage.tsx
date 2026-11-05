@@ -1,0 +1,1014 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Sparkles,
+  SlidersHorizontal,
+  Compass,
+  ArrowRight,
+  Star,
+  MapPin,
+  Utensils,
+  Fish,
+  Flame,
+  Soup,
+  Coffee,
+  Drumstick,
+  Pizza,
+  Sandwich,
+  IceCream,
+  CheckCircle2,
+  TrendingUp,
+  Coins,
+  Zap,
+  LocateFixed,
+  Footprints,
+  Bike,
+  Car,
+  Moon,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  ChevronUp,
+  ChevronDown,
+  X,
+} from 'lucide-react';
+import { Restaurant, Category } from '../types';
+import { api } from '../services/api';
+import { RestaurantCard } from '../components/restaurant/RestaurantCard';
+import { soundFX } from '../services/sound';
+import { useFilter } from '../context/FilterContext';
+import { useLocation } from '../context/LocationContext';
+
+interface HomePageProps {
+  setCurrentPage: (page: string) => void;
+  onViewDetails: (restaurant: Restaurant) => void;
+}
+
+export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetails }) => {
+  const [featuredRestaurants, setFeaturedRestaurants] = useState<Restaurant[]>([]);
+  const [allRestaurants, setAllRestaurants] = useState<Restaurant[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [displayLimit, setDisplayLimit] = useState<number>(6);
+  const [loading, setLoading] = useState(true);
+  const [isViewingAll, setIsViewingAll] = useState<boolean>(false);
+  const [restaurantSearch, setRestaurantSearch] = useState<string>('');
+  const [restaurantCategory, setRestaurantCategory] = useState<string>('all');
+  const [restaurantSort, setRestaurantSort] = useState<'recommended' | 'rating' | 'reviews' | 'budget'>('recommended');
+  const restaurantSectionRef = React.useRef<HTMLDivElement>(null);
+  const { filters, updateFilter, setVehicle } = useFilter();
+  const { location, requestGPS, setRadiusKm } = useLocation();
+
+  const handleToggleViewAll = () => {
+    soundFX.playClick();
+    if (!isViewingAll) {
+      setIsViewingAll(true);
+      setDisplayLimit(Math.max(24, allRestaurants.length || 100));
+      setTimeout(() => {
+        restaurantSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 50);
+    } else {
+      setIsViewingAll(false);
+      setDisplayLimit(6);
+      setRestaurantSearch('');
+      setRestaurantCategory('all');
+      setTimeout(() => {
+        restaurantSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 50);
+    }
+  };
+
+  const filteredAndSortedRestaurants = React.useMemo(() => {
+    let list = isViewingAll
+      ? [...allRestaurants]
+      : (featuredRestaurants.length > 0 ? [...featuredRestaurants] : [...allRestaurants].slice(0, 6));
+
+    if (isViewingAll) {
+      if (restaurantSearch.trim()) {
+        const query = restaurantSearch.toLowerCase().trim();
+        list = list.filter((r) =>
+          r.name.toLowerCase().includes(query) ||
+          (r.signature_dishes && r.signature_dishes.some((d) => d.toLowerCase().includes(query))) ||
+          (r.category_name && r.category_name.toLowerCase().includes(query)) ||
+          (r.address && r.address.toLowerCase().includes(query))
+        );
+      }
+
+      if (restaurantCategory !== 'all') {
+        list = list.filter((r) => r.category_slug === restaurantCategory);
+      }
+
+      if (restaurantSort === 'rating') {
+        list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+      } else if (restaurantSort === 'reviews') {
+        list.sort((a, b) => (b.user_ratings_total || 0) - (a.user_ratings_total || 0));
+      } else if (restaurantSort === 'budget') {
+        list.sort((a, b) => (a.price_level || 1) - (b.price_level || 1));
+      }
+    }
+
+    return list;
+  }, [allRestaurants, featuredRestaurants, isViewingAll, restaurantSearch, restaurantCategory, restaurantSort]);
+
+  // Mini Interactive Food Roulette Teaser on Hero
+  const MINI_ROULETTE_DISHES = [
+    { name: 'ข้าวกะเพราหมูกรอบไข่ดาว', category: 'thai', price: '50-70 ฿', tag: 'ยอดฮิตเด็ก ม.' },
+    { name: 'ก๋วยเตี๋ยวต้มยำทะเลน้ำข้น', category: 'noodles', price: '60-90 ฿', tag: 'แซ่บซี้ด' },
+    { name: 'ยำปูม้าสดริมหาดวอน', category: 'seafood', price: '120-180 ฿', tag: 'สดจากทะเล' },
+    { name: 'ชาบูหมูสไลซ์น้ำดำ', category: 'shabu-bbq', price: '219-299 ฿', tag: 'ก๊วนเพื่อน' },
+    { name: 'เอสเพรสโซเย็น & ครัวซองต์', category: 'cafe', price: '65-95 ฿', tag: 'นั่งชิลวิวทะเล' },
+    { name: 'ข้าวผัดปูจานใหญ่', category: 'seafood', price: '80-120 ฿', tag: 'ซิกเนเจอร์บางแสน' },
+    { name: 'โรตีราดนมข้นกรอบนอกนุ่มใน', category: 'desserts', price: '35-50 ฿', tag: 'ของหวานรอบดึก' },
+  ];
+
+  const [teaserIndex, setTeaserIndex] = useState(0);
+  const [isTeaserRolling, setIsTeaserRolling] = useState(false);
+
+  const handleRollTeaser = () => {
+    if (isTeaserRolling) return;
+    soundFX.playDice();
+    setIsTeaserRolling(true);
+    let count = 0;
+    const interval = setInterval(() => {
+      setTeaserIndex((prev) => (prev + 1) % MINI_ROULETTE_DISHES.length);
+      soundFX.playTick();
+      count++;
+      if (count > 9) {
+        clearInterval(interval);
+        setIsTeaserRolling(false);
+        soundFX.playWin();
+      }
+    }, 90);
+  };
+
+  const handleTeaserSelect = (catSlug: string) => {
+    soundFX.playClick();
+    updateFilter('category', catSlug);
+    setCurrentPage('random');
+  };
+
+  // Bangsaen Food Carousel Slides Data (Auto-sliding Food Carousel)
+  const BANGSAEN_CAROUSEL_SLIDES = [
+    {
+      id: 1,
+      tag: 'หาดวอนนภา • ซีฟู้ดสดใหม่',
+      title: 'กุ้งแม่น้ำเผา กรรเชียงปูนึ่ง และยำทะเลรวม',
+      description: 'ร้านเด็ดริมหาดวอนนภาบรรยากาศชิล รับลมทะเลบางแสน',
+      image: 'https://images.unsplash.com/photo-1559847844-5315695dadae?w=1000&auto=format&fit=crop',
+      categorySlug: 'seafood',
+      categoryName: 'ซีฟู้ด',
+    },
+    {
+      id: 2,
+      tag: 'หลัง ม.บูรพา • ขวัญใจเด็กหอ',
+      title: 'กะเพราถาดหมูกรอบไข่ดาว & ข้าวผัดโบราณ',
+      description: 'อิ่มอร่อยคุ้มราคา ให้เยอะ ถูกใจนิสิต เริ่มต้น 45-60 ฿',
+      image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=1000&auto=format&fit=crop',
+      categorySlug: 'thai',
+      categoryName: 'อาหารไทย/ตามสั่ง',
+    },
+    {
+      id: 3,
+      tag: 'ซอยสดใส • รอบดึก',
+      title: 'ก๋วยเตี๋ยวต้มยำกั้ง & ชาบูหมูกระทะก๊วนเพื่อน',
+      description: 'ซดน้ำซุปร้อนๆ แซ่บถึงใจ รวมแก๊งเพื่อนหลังเลิกเรียน',
+      image: 'https://images.unsplash.com/photo-1548943487-a2e4e43b4853?w=1000&auto=format&fit=crop',
+      categorySlug: 'noodles',
+      categoryName: 'ก๋วยเตี๋ยว/ชาบู',
+    },
+    {
+      id: 4,
+      tag: 'เขาสามมุข & แหลมแท่น • วิวทะเล',
+      title: 'เอสเพรสโซเย็น ครัวซองต์ และโรตีชาชักหนองมน',
+      description: 'จิบกาแฟชมพระอาทิตย์ตกดิน จุดเช็คอินยอดฮิตของบางแสน',
+      image: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=1000&auto=format&fit=crop',
+      categorySlug: 'cafe',
+      categoryName: 'คาเฟ่ & ของหวาน',
+    },
+  ];
+
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isCarouselHovered, setIsCarouselHovered] = useState(false);
+
+  useEffect(() => {
+    if (isCarouselHovered) return;
+    const interval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % BANGSAEN_CAROUSEL_SLIDES.length);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [isCarouselHovered]);
+
+  const handlePrevSlide = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    soundFX.playClick();
+    setCurrentSlide((prev) => (prev === 0 ? BANGSAEN_CAROUSEL_SLIDES.length - 1 : prev - 1));
+  };
+
+  const handleNextSlide = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    soundFX.playClick();
+    setCurrentSlide((prev) => (prev + 1) % BANGSAEN_CAROUSEL_SLIDES.length);
+  };
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [featRes, catRes, allRes] = await Promise.all([
+          api.restaurants.getFeatured(),
+          api.restaurants.getCategories(),
+          api.restaurants.getAll(),
+        ]);
+        if (featRes.success) setFeaturedRestaurants(featRes.restaurants);
+        if (catRes.success) setCategories(catRes.categories);
+        if (allRes.success) setAllRestaurants(allRes.restaurants);
+      } catch (err) {
+        console.error('Failed to load homepage data:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
+
+  const getCategoryIcon = (slug: string) => {
+    switch (slug) {
+      case 'thai': return Utensils;
+      case 'seafood': return Fish;
+      case 'shabu-bbq': return Flame;
+      case 'noodles': return Soup;
+      case 'cafe': return Coffee;
+      case 'japanese': return Drumstick;
+      case 'korean': return Pizza;
+      case 'fast-food': return Sandwich;
+      case 'desserts': return IceCream;
+      default: return Utensils;
+    }
+  };
+
+  const handleCategoryClick = (slug: string) => {
+    soundFX.playClick();
+    updateFilter('category', slug);
+    setCurrentPage('random');
+  };
+
+  const handleStartRandom = () => {
+    soundFX.playClick();
+    setCurrentPage('random');
+  };
+
+  const currentTeaser = MINI_ROULETTE_DISHES[teaserIndex];
+
+  return (
+    <div className="space-y-16 pb-20">
+
+      {/* Hero Section with High-res Food Photography & Interactive Roulette Teaser */}
+      <section className="relative overflow-hidden pt-6 md:pt-10 pb-8">
+        {/* Ambient Warm Glow */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-brand-100/50 via-amber-100/20 to-transparent blur-3xl -z-10 pointer-events-none" />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            
+            {/* Left Column: Headline & Interactive Filter Island */}
+            <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+              
+              {/* Tagline Pill */}
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cream border border-orange-200 text-brand-700 text-xs md:text-sm font-bold shadow-xs">
+                <Sparkles className="w-4 h-4 text-brand-500 animate-pulse" />
+                <span>กินไรดี บางแสน? • รวม 100 ร้านเด็ดรอบ ม.บูรพา</span>
+              </div>
+
+              {/* Main Headline */}
+              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-darkbrown font-thai tracking-tight leading-tight">
+                วันนี้กินอะไรดี? <br />
+                <span className="bg-gradient-to-r from-brand-600 via-amber-500 to-brand-500 bg-clip-text text-transparent">
+                  ให้เราช่วยสุ่มมื้ออร่อยให้คุณ
+                </span>
+              </h1>
+
+              {/* Subheadline */}
+              <p className="max-w-2xl mx-auto lg:mx-0 text-sm sm:text-base text-stone-600 leading-relaxed font-normal">
+                เลิกเถียงกันในกลุ่ม สุ่มร้านเด็ดรอบหาดบางแสน หาดวอนนภา และรอบ ม.บูรพา พร้อมนำทาง Google Maps ทันที <span className="font-bold text-emerald-600">ใช้งานได้ทันที ไม่ต้องสมัครสมาชิกหรือ Login!</span>
+              </p>
+
+              {/* Quick Filter & Spin Card (Hero Interactive Box) */}
+              <div className="bg-white p-5 sm:p-6 rounded-3xl border border-orange-200/80 shadow-soft-lg text-left space-y-4">
+                
+                {/* Real location reference pill */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-100 text-xs">
+                  <div className="flex items-center gap-1.5 text-stone-600">
+                    <MapPin className={`w-3.5 h-3.5 ${location.isGPS ? 'text-emerald-600 animate-pulse' : 'text-brand-500'}`} />
+                    <span className="font-bold text-darkbrown">อ้างอิงหมุดจาก:</span>
+                    <span className="font-bold text-brand-600">{location.name.split('(')[0]}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      requestGPS();
+                    }}
+                    className={`px-3 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                      location.isGPS
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
+                    }`}
+                  >
+                    <LocateFixed className="w-3.5 h-3.5" />
+                    <span>{location.isGPS ? 'ใช้ตำแหน่งปัจจุบันอยู่' : 'อ้างอิงตำแหน่งปัจจุบัน (GPS)'}</span>
+                  </button>
+                </div>
+
+                {/* Quick Vehicle Selectors */}
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="font-bold text-stone-600 mr-1">การเดินทาง:</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      setVehicle('walk');
+                    }}
+                    className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all ${
+                      filters.vehicle === 'walk'
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                    }`}
+                  >
+                    <Footprints className="w-3.5 h-3.5" />
+                    <span>เดินเท้า (ไม่เกิน 800 ม.)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      setVehicle('bike');
+                    }}
+                    className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all ${
+                      filters.vehicle === 'bike'
+                        ? 'bg-brand-600 text-white shadow-xs'
+                        : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                    }`}
+                  >
+                    <Bike className="w-3.5 h-3.5" />
+                    <span>มอเตอร์ไซค์ (ไม่เกิน 3 กม.)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      setVehicle('car');
+                    }}
+                    className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all ${
+                      filters.vehicle === 'car'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                    }`}
+                  >
+                    <Car className="w-3.5 h-3.5" />
+                    <span>รถยนต์ (มีที่จอดรถ)</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  {/* Category */}
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1.5">หมวดหมู่อาหาร:</label>
+                    <select
+                      value={filters.category}
+                      onChange={(e) => updateFilter('category', e.target.value)}
+                      className="w-full p-2.5 rounded-xl border border-stone-200 bg-stone-50 font-medium focus:outline-none focus:border-brand-500 cursor-pointer"
+                    >
+                      <option value="all">ทุกหมวดหมู่อาหาร</option>
+                      {categories.map((c) => (
+                        <option key={c.category_id} value={c.category_slug}>
+                          {c.category_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Budget */}
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1.5">งบประมาณต่อท่าน:</label>
+                    <select
+                      value={filters.budget}
+                      onChange={(e) => updateFilter('budget', e.target.value)}
+                      className="w-full p-2.5 rounded-xl border border-stone-200 bg-stone-50 font-medium focus:outline-none focus:border-brand-500 cursor-pointer"
+                    >
+                      <option value="no_limit">ไม่จำกัดงบประมาณ</option>
+                      <option value="under_50">ต่ำกว่า 50 ฿ (งบนิสิต)</option>
+                      <option value="under_100">ต่ำกว่า 100 ฿ (สบายกระเป๋า)</option>
+                      <option value="under_200">ต่ำกว่า 200 ฿ (ตามสั่งพิเศษ)</option>
+                      <option value="under_300">ต่ำกว่า 300 ฿ (บุฟเฟต์/ซีฟู้ด)</option>
+                    </select>
+                  </div>
+
+                  {/* Distance */}
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1.5">ระยะทาง:</label>
+                    <select
+                      value={filters.distance}
+                      onChange={(e) => updateFilter('distance', Number(e.target.value))}
+                      className="w-full p-2.5 rounded-xl border border-stone-200 bg-stone-50 font-medium focus:outline-none focus:border-brand-500 cursor-pointer"
+                    >
+                      <option value={0.5}>500 ม. (เดิน 5 นาที)</option>
+                      <option value={1}>1 กม. (รอบ ม.บูรพา)</option>
+                      <option value={2}>2 กม. (ขี่มอเตอร์ไซค์ 3 นาที)</option>
+                      <option value={3}>3 กม. (หาดบางแสน)</option>
+                      <option value={5}>5 กม. (หาดวอนนภา)</option>
+                      <option value={10}>10 กม. (รวมเขาสามมุข-อ่างศิลา)</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Direct Spin CTA Button */}
+                <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
+                  <button
+                    onClick={handleStartRandom}
+                    className="w-full sm:flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-brand-600 via-amber-600 to-brand-700 hover:from-brand-700 hover:to-amber-700 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-brand-500/30 hover:scale-102 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Sparkles className="w-5 h-5 text-white" />
+                    <span>หมุนวงล้อสุ่มเลยทันที!</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      soundFX.playClick();
+                      setCurrentPage('filter');
+                    }}
+                    className="w-full sm:w-auto py-3.5 px-5 rounded-2xl border border-stone-200 hover:bg-stone-50 text-stone-700 font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <SlidersHorizontal className="w-4 h-4 text-brand-500" />
+                    <span>ตั้งค่าแบบละเอียด</span>
+                  </button>
+                </div>
+
+                {/* Quick Situation Shortcuts */}
+                <div className="pt-2 border-t border-stone-100 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-bold text-stone-500 flex items-center gap-1">
+                    <Zap className="w-3.5 h-3.5 text-brand-500" />
+                    <span>สุ่มด่วนตามฟีล:</span>
+                  </span>
+                  <button
+                    onClick={() => {
+                      soundFX.playClick();
+                      updateFilter('budget', 'under_100');
+                      updateFilter('distance', 1);
+                      updateFilter('category', 'all');
+                      setCurrentPage('random');
+                    }}
+                    className="px-2.5 py-1 rounded-xl bg-stone-50 hover:bg-brand-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all"
+                  >
+                    พักเที่ยงรีบกิน (ไม่เกิน 100 ฿)
+                  </button>
+                  <button
+                    onClick={() => {
+                      soundFX.playClick();
+                      updateFilter('openNow', true);
+                      updateFilter('lateNight', true);
+                      updateFilter('budget', 'no_limit');
+                      setCurrentPage('random');
+                    }}
+                    className="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold transition-all flex items-center gap-1 shadow-2xs"
+                  >
+                    <Moon className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>หิวรอบดึก (เปิดอยู่ตอนนี้)</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      soundFX.playClick();
+                      updateFilter('category', 'shabu-bbq');
+                      setCurrentPage('random');
+                    }}
+                    className="px-2.5 py-1 rounded-xl bg-stone-50 hover:bg-orange-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all"
+                  >
+                    ก๊วนชาบู / หมูกระทะ
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Right Column: Beautiful Food Photography Collage & Interactive Roulette Teaser */}
+            <div className="lg:col-span-5 space-y-4">
+              
+              {/* Interactive Food Roulette Teaser Widget */}
+              <div className="relative rounded-3xl p-5 bg-gradient-to-br from-amber-500/10 via-brand-50 to-cream border-2 border-amber-300/80 shadow-soft-xl space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-xs">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-extrabold text-sm text-darkbrown font-thai">
+                        สุ่มจานด่วนทดลองเล่น
+                      </h3>
+                      <p className="text-[11px] text-stone-500">
+                        แตะเพื่อดูไอเดียเมนูเด็ดบางแสนวันนี้
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-brand-600 text-white font-bold uppercase tracking-wider">
+                    Roulette
+                  </span>
+                </div>
+
+                {/* Animated Dish Reveal Box */}
+                <div className={`p-4 rounded-2xl bg-white border border-amber-200 shadow-soft text-center space-y-1.5 transition-all duration-300 ${
+                  isTeaserRolling ? 'scale-98 bg-amber-50/50' : 'scale-100'
+                }`}>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream text-brand-700 border border-amber-200 inline-block">
+                    {currentTeaser.tag}
+                  </span>
+                  <h4 className="text-xl sm:text-2xl font-extrabold text-darkbrown font-thai leading-snug">
+                    {currentTeaser.name}
+                  </h4>
+                  <p className="text-xs text-stone-500 font-medium">
+                    งบประมาณโดยเฉลี่ย: <strong className="text-brand-600">{currentTeaser.price}</strong>
+                  </p>
+                </div>
+
+                {/* Teaser Actions */}
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleRollTeaser}
+                    disabled={isTeaserRolling}
+                    className="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-brand-600 hover:from-amber-600 hover:to-brand-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70"
+                  >
+                    <Sparkles className={`w-3.5 h-3.5 ${isTeaserRolling ? 'animate-spin' : ''}`} />
+                    <span>{isTeaserRolling ? 'กำลังหมุนสุ่มจาน...' : 'แตะเพื่อลองหมุนสุ่มจานนี้!'}</span>
+                  </button>
+
+                  <button
+                    onClick={() => handleTeaserSelect(currentTeaser.category)}
+                    className="py-3 px-4 rounded-2xl bg-white hover:bg-stone-50 text-darkbrown border border-amber-300 font-bold text-xs shadow-xs transition-all flex items-center gap-1 cursor-pointer shrink-0"
+                    title="ไปหมุนวงล้อเลือกร้านที่ขายเมนูนี้"
+                  >
+                    <span>สุ่มร้านเมนูนี้</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-brand-600" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Auto-sliding Bangsaen Food Carousel */}
+              <div
+                onMouseEnter={() => setIsCarouselHovered(true)}
+                onMouseLeave={() => setIsCarouselHovered(false)}
+                className="relative rounded-3xl overflow-hidden shadow-soft-xl border border-stone-200/80 aspect-[16/10] group select-none"
+              >
+                {/* Slides with Cross-Fade Transitions */}
+                {BANGSAEN_CAROUSEL_SLIDES.map((slide, idx) => (
+                  <div
+                    key={slide.id}
+                    className={`absolute inset-0 transition-all duration-700 ease-in-out ${
+                      idx === currentSlide
+                        ? 'opacity-100 scale-100 z-10'
+                        : 'opacity-0 scale-105 z-0 pointer-events-none'
+                    }`}
+                  >
+                    <img
+                      src={slide.image}
+                      alt={slide.title}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-darkbrown/95 via-darkbrown/40 to-black/30 pointer-events-none" />
+
+                    {/* Top Content Bar */}
+                    <div className="absolute top-3.5 inset-x-3.5 flex items-center justify-between text-white z-20">
+                      <span className="text-[11px] font-extrabold px-3 py-1 rounded-full bg-darkbrown/80 backdrop-blur-md text-amber-300 border border-amber-300/30 shadow-xs">
+                        {slide.tag}
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md text-stone-200">
+                        {idx + 1} / {BANGSAEN_CAROUSEL_SLIDES.length}
+                      </span>
+                    </div>
+
+                    {/* Bottom Caption & Action */}
+                    <div className="absolute bottom-3.5 inset-x-3.5 text-white z-20 space-y-1.5">
+                      <h4 className="font-extrabold text-base sm:text-lg font-thai leading-snug line-clamp-1 drop-shadow-sm">
+                        {slide.title}
+                      </h4>
+                      <p className="text-xs text-stone-200 line-clamp-1 leading-relaxed drop-shadow-xs">
+                        {slide.description}
+                      </p>
+                      
+                      <div className="pt-1 flex items-center justify-between">
+                        <button
+                          onClick={() => {
+                            soundFX.playClick();
+                            updateFilter('category', slide.categorySlug);
+                            setCurrentPage('random');
+                          }}
+                          className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-amber-600 hover:from-brand-700 hover:to-amber-700 text-white font-extrabold text-xs shadow-sm flex items-center gap-1.5 transition-all cursor-pointer"
+                        >
+                          <Sparkles className="w-3 h-3 text-white" />
+                          <span>สุ่มอาหารหมวดนี้ ({slide.categoryName})</span>
+                        </button>
+
+                        {/* Interactive Dot Indicators */}
+                        <div className="flex items-center gap-1.5 bg-black/30 backdrop-blur-md px-2 py-1 rounded-full">
+                          {BANGSAEN_CAROUSEL_SLIDES.map((_, dotIdx) => (
+                            <button
+                              key={dotIdx}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                soundFX.playClick();
+                                setCurrentSlide(dotIdx);
+                              }}
+                              className={`transition-all duration-300 rounded-full cursor-pointer ${
+                                dotIdx === currentSlide
+                                  ? 'w-5 h-2 bg-amber-400'
+                                  : 'w-2 h-2 bg-white/40 hover:bg-white'
+                              }`}
+                              title={`สไลด์ที่ ${dotIdx + 1}`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {/* Left Navigation Arrow */}
+                <button
+                  type="button"
+                  onClick={handlePrevSlide}
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 z-30 p-2 rounded-full bg-black/40 hover:bg-black/70 text-white backdrop-blur-md transition-all opacity-0 group-hover:opacity-100 cursor-pointer shadow-md"
+                  title="สไลด์ก่อนหน้า"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+
+                {/* Right Navigation Arrow */}
+                <button
+                  type="button"
+                  onClick={handleNextSlide}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 z-30 p-2 rounded-full bg-black/40 hover:bg-black/70 text-white backdrop-blur-md transition-all opacity-0 group-hover:opacity-100 cursor-pointer shadow-md"
+                  title="สไลด์ถัดไป"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Floating Social Proof Metrics */}
+              <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                <div className="p-3 rounded-2xl bg-white border border-stone-200/80 shadow-soft">
+                  <span className="text-lg font-extrabold text-brand-600 font-thai block">100+</span>
+                  <span className="text-[11px] text-stone-500">ร้านแท้ในบางแสน</span>
+                </div>
+                <div className="p-3 rounded-2xl bg-white border border-stone-200/80 shadow-soft">
+                  <span className="text-lg font-extrabold text-emerald-600 font-thai block">40 ฿</span>
+                  <span className="text-[11px] text-stone-500">งบประหยัดนิสิต</span>
+                </div>
+                <div className="p-3 rounded-2xl bg-white border border-stone-200/80 shadow-soft">
+                  <span className="text-lg font-extrabold text-amber-500 font-thai block">4.0+</span>
+                  <span className="text-[11px] text-stone-500">เรตติ้งคัดกรอง</span>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      {/* Popular Food Categories */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-end justify-between mb-8">
+          <div>
+            <span className="text-xs font-bold text-brand-600 uppercase tracking-wider block mb-1">
+              หมวดหมู่อาหารยอดนิยม
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-darkbrown font-thai">
+              อยากกินแนวไหน เลือกได้เลย
+            </h2>
+          </div>
+          <button
+            onClick={() => {
+              soundFX.playClick();
+              setCurrentPage('explore');
+            }}
+            className="text-xs sm:text-sm font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1 transition-colors"
+          >
+            <span>ดูทั้งหมดบนแผนที่</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+          {categories.map((cat) => {
+            const Icon = getCategoryIcon(cat.category_slug);
+            return (
+              <div
+                key={cat.category_id}
+                onClick={() => handleCategoryClick(cat.category_slug)}
+                className="group p-4 rounded-3xl bg-white border border-orange-100 hover:border-brand-300 shadow-soft hover:shadow-soft-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col items-center text-center space-y-2"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-cream group-hover:bg-brand-500 group-hover:text-white text-brand-600 flex items-center justify-center transition-colors shadow-inner">
+                  <Icon className="w-6 h-6" />
+                </div>
+                <h3 className="font-bold text-sm text-darkbrown font-thai group-hover:text-brand-600 transition-colors">
+                  {cat.category_name.split('/')[0]}
+                </h3>
+                <p className="text-[11px] text-stone-400 line-clamp-1">
+                  {cat.description}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Featured & All Restaurants in Bangsaen */}
+      <section ref={restaurantSectionRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                {isViewingAll ? 'คลังร้านอาหารบางแสนทั้งหมด คัดสรรคุณภาพ' : 'แนะนำโดยชาวบางแสน & นิสิต ม.บูรพา'}
+              </span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-darkbrown font-thai">
+              {isViewingAll
+                ? `ร้านอาหารทั้งหมดในบางแสน (${filteredAndSortedRestaurants.length} ร้าน)`
+                : 'ร้านเด็ดบางแสน ที่ต้องลองสักครั้ง'}
+            </h2>
+            {isViewingAll && (
+              <p className="text-xs text-stone-500 mt-1">
+                เลือกร้านอาหารที่ถูกใจ กดดูเมนูเด็ด งบประมาณ และเปิดนำทาง Google Maps ได้ทันที
+              </p>
+            )}
+          </div>
+
+          <button
+            onClick={handleToggleViewAll}
+            className={`text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition-all cursor-pointer group shrink-0 px-4 py-2 rounded-2xl ${
+              isViewingAll
+                ? 'bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200'
+                : 'text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200/60'
+            }`}
+            title={isViewingAll ? 'ย่อเหลือ 6 ร้านแนะนำ' : 'เปิดดูร้านอาหารทั้งหมดเป็นรายร้าน'}
+          >
+            <span>{isViewingAll ? 'ย่อเหลือ 6 ร้านแนะนำ' : `ดูร้านทั้งหมด (${allRestaurants.length || 100} ร้าน)`}</span>
+            {isViewingAll ? (
+              <ChevronUp className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
+            ) : (
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            )}
+          </button>
+        </div>
+
+        {/* Filter and Search Toolbar when in View All mode */}
+        {isViewingAll && (
+          <div className="bg-white p-4 sm:p-5 rounded-3xl border border-orange-100 shadow-soft mb-8 space-y-3.5">
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              {/* Search input */}
+              <div className="relative flex-1 w-full">
+                <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={restaurantSearch}
+                  onChange={(e) => {
+                    setRestaurantSearch(e.target.value);
+                    setDisplayLimit(Math.max(24, allRestaurants.length || 100));
+                  }}
+                  placeholder="ค้นหาร้านอาหาร หรือเมนู เช่น กะเพรา, ซีฟู้ด, ส้มตำ, ข้าวต้ม, ชาบู..."
+                  className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-stone-50 border border-stone-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-brand-500 focus:bg-white transition-all"
+                />
+                {restaurantSearch && (
+                  <button
+                    onClick={() => setRestaurantSearch('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Sort by */}
+              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                <span className="text-xs font-bold text-stone-500 whitespace-nowrap">เรียงตาม:</span>
+                <select
+                  value={restaurantSort}
+                  onChange={(e) => setRestaurantSort(e.target.value as any)}
+                  className="p-2.5 px-3 rounded-2xl border border-stone-200 bg-stone-50 text-xs font-bold text-darkbrown focus:outline-none focus:border-brand-500 cursor-pointer w-full sm:w-auto"
+                >
+                  <option value="recommended">แนะนำสำหรับคุณ</option>
+                  <option value="rating">เรตติ้งสูงสุด (4.5+ ดาว)</option>
+                  <option value="reviews">รีวิวมากที่สุด</option>
+                  <option value="budget">ราคาประหยัดที่สุด</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Category horizontal filter pills */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none pt-1 border-t border-stone-100">
+              <button
+                onClick={() => {
+                  soundFX.playClick();
+                  setRestaurantCategory('all');
+                }}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer ${
+                  restaurantCategory === 'all'
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                }`}
+              >
+                ทั้งหมด ({allRestaurants.length || 100})
+              </button>
+              {categories.map((c) => (
+                <button
+                  key={c.category_id}
+                  onClick={() => {
+                    soundFX.playClick();
+                    setRestaurantCategory(c.category_slug);
+                  }}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer ${
+                    restaurantCategory === c.category_slug
+                      ? 'bg-brand-600 text-white shadow-xs'
+                      : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                  }`}
+                >
+                  {c.category_name.split('/')[0]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-80 rounded-3xl bg-stone-100 animate-pulse" />
+            ))}
+          </div>
+        ) : filteredAndSortedRestaurants.length === 0 ? (
+          <div className="bg-white rounded-3xl p-10 border border-orange-100 text-center space-y-3">
+            <Utensils className="w-10 h-10 text-stone-400 mx-auto" />
+            <h3 className="font-bold text-base text-darkbrown font-thai">ไม่พบร้านอาหารที่ตรงกับคำค้นหา</h3>
+            <p className="text-xs text-stone-500">ลองเปลี่ยนคำค้นหา หรือเลือกหมวดหมู่อื่นดูนะครับ</p>
+            <button
+              onClick={() => {
+                setRestaurantSearch('');
+                setRestaurantCategory('all');
+              }}
+              className="px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs"
+            >
+              ล้างคำค้นหาทั้งหมด
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {(isViewingAll
+                ? filteredAndSortedRestaurants.slice(0, displayLimit)
+                : (featuredRestaurants.length > 0 ? featuredRestaurants.slice(0, 6) : allRestaurants.slice(0, 6))
+              ).map((restaurant) => (
+                <RestaurantCard
+                  key={restaurant.restaurant_id}
+                  restaurant={restaurant}
+                  onViewDetails={onViewDetails}
+                />
+              ))}
+            </div>
+
+            {/* Bottom Controls */}
+            <div className="pt-2 text-center flex flex-col sm:flex-row items-center justify-center gap-3">
+              {isViewingAll ? (
+                <>
+                  {displayLimit < filteredAndSortedRestaurants.length && (
+                    <button
+                      onClick={() => {
+                        soundFX.playClick();
+                        setDisplayLimit((prev) => Math.min(prev + 12, filteredAndSortedRestaurants.length));
+                      }}
+                      className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-cream hover:bg-orange-100 text-brand-700 font-bold text-xs border border-orange-200 transition-all shadow-2xs cursor-pointer"
+                    >
+                      <span>โหลดแสดงร้านเพิ่มอีก (+12 ร้าน)</span>
+                    </button>
+                  )}
+                  {displayLimit < filteredAndSortedRestaurants.length && (
+                    <button
+                      onClick={() => {
+                        soundFX.playClick();
+                        setDisplayLimit(filteredAndSortedRestaurants.length);
+                      }}
+                      className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs border border-stone-200 transition-all cursor-pointer"
+                    >
+                      <span>แสดงครบทั้งหมด ({filteredAndSortedRestaurants.length} ร้าน)</span>
+                    </button>
+                  )}
+                  <button
+                    onClick={handleToggleViewAll}
+                    className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs border border-stone-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <ChevronUp className="w-4 h-4" />
+                    <span>ย่อแสดงเฉพาะ 6 ร้านแนะนำ</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      soundFX.playClick();
+                      setRadiusKm(10);
+                      setCurrentPage('explore');
+                    }}
+                    className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-brand-600 to-amber-600 hover:from-brand-700 hover:to-amber-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Compass className="w-4 h-4" />
+                    <span>เปิดดูตำแหน่งบนแผนที่ Google Maps</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={handleToggleViewAll}
+                    className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 to-amber-600 hover:from-brand-700 hover:to-amber-700 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-brand-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>ดูร้านทั้งหมด ({allRestaurants.length || 100} ร้าน ให้เลือกแบบการ์ด)</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      soundFX.playClick();
+                      setRadiusKm(10);
+                      setCurrentPage('explore');
+                    }}
+                    className="w-full sm:w-auto px-6 py-3.5 rounded-2xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 font-bold text-xs sm:text-sm shadow-2xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Compass className="w-4 h-4 text-brand-600" />
+                    <span>เปิดดูตำแหน่งทั้งหมดบนแผนที่</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* How it works */}
+      <section className="bg-cream/60 py-16 border-y border-orange-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-xl mx-auto mb-12">
+            <span className="text-xs font-bold text-brand-600 uppercase tracking-wider block mb-1">
+              ง่ายและไวใน 3 ขั้นตอน
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-darkbrown font-thai">
+              วิธีการใช้งาน กินไรดี บางแสน?
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="p-6 rounded-3xl bg-white border border-orange-100 shadow-soft text-center space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 font-extrabold text-lg flex items-center justify-center mx-auto shadow-inner">
+                1
+              </div>
+              <h3 className="font-bold text-base text-darkbrown font-thai">เลือกความต้องการ & งบ</h3>
+              <p className="text-xs text-stone-500 leading-relaxed">
+                กำหนดหมวดหมู่ เช่น ชาบู ซีฟู้ด ก๋วยเตี๋ยว งบต่อนิสิต และระยะทางจากหาดหรือ ม.บูรพา
+              </p>
+            </div>
+
+            <div className="p-6 rounded-3xl bg-white border border-orange-100 shadow-soft text-center space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 font-extrabold text-lg flex items-center justify-center mx-auto shadow-inner">
+                2
+              </div>
+              <h3 className="font-bold text-base text-darkbrown font-thai">หมุนวงล้อสุ่มดวงกิน</h3>
+              <p className="text-xs text-stone-500 leading-relaxed">
+                กดสุ่มด้วยอัลกอริทึมที่ยุติธรรม หรือเลือกโหมดฉลาดที่ให้น้ำหนักร้านเรตติ้งสูง
+              </p>
+            </div>
+
+            <div className="p-6 rounded-3xl bg-white border border-orange-100 shadow-soft text-center space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 font-extrabold text-lg flex items-center justify-center mx-auto shadow-inner">
+                3
+              </div>
+              <h3 className="font-bold text-base text-darkbrown font-thai">กดนำทาง Google Maps</h3>
+              <p className="text-xs text-stone-500 leading-relaxed">
+                ดูพิกัด เวลาเปิดปิด เบอร์โทร แล้วกดนำทางตรงไปยังร้านอาหารได้ทันที
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Banner Call to Action */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative rounded-3xl bg-gradient-to-r from-brand-500 via-amber-500 to-orange-600 p-8 sm:p-12 text-white shadow-xl overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="space-y-2 max-w-xl text-center md:text-left">
+            <h3 className="text-2xl sm:text-3xl font-extrabold font-thai">
+              พร้อมสุ่มมื้ออร่อยของคุณแล้วหรือยัง?
+            </h3>
+            <p className="text-sm text-white/90">
+              ไม่ต้องคิดเยอะ ไม่ต้องสมัครสมาชิก ให้ระบบของเราสุ่มร้านเด็ดบางแสนให้คุณทันที!
+            </p>
+          </div>
+          <button
+            onClick={handleStartRandom}
+            className="px-8 py-4 rounded-2xl bg-white text-brand-600 hover:bg-cream font-extrabold text-base shadow-lg hover:scale-105 active:scale-95 transition-all shrink-0 flex items-center gap-2"
+          >
+            <Sparkles className="w-5 h-5 text-brand-500" />
+            <span>เริ่มสุ่มมื้อนี้เลย!</span>
+          </button>
+        </div>
+      </section>
+
+    </div>
+  );
+};
