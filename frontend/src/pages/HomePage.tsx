@@ -157,7 +157,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
   const handleTeaserSelect = (catSlug: string) => {
     soundFX.playClick();
     updateFilter('category', catSlug);
-    setCurrentPage('random');
+    handleSpinHome();
   };
 
   // Bangsaen Food Carousel Slides Data (Auto-sliding Food Carousel)
@@ -614,6 +614,71 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                 </div>
               </div>
 
+              {/* Interactive Food Roulette Teaser Widget */}
+              <div className="relative rounded-3xl p-5 bg-gradient-to-br from-amber-500/10 via-brand-50 to-cream border-2 border-amber-300/80 shadow-soft-xl space-y-4 text-left">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-xs">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-extrabold text-sm text-darkbrown font-thai">
+                        สุ่มไอเดียเมนูเด็ด (346 เมนูจาก 100 ร้าน)
+                      </h3>
+                      <p className="text-[11px] text-stone-500">
+                        เลือกดูจานที่อยากกินก่อน แล้วกดสุ่มร้านอาหารที่มีเมนูนี้ได้ทันที
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-brand-600 text-white font-bold uppercase tracking-wider">
+                    {BANGSAEN_DISHES_DATASET.length}+ Dishes
+                  </span>
+                </div>
+
+                {/* Animated Dish Reveal Box */}
+                <div className={`p-4 rounded-2xl bg-white border border-amber-200 shadow-soft text-center space-y-1.5 transition-all duration-300 ${
+                  isTeaserRolling ? 'scale-98 bg-amber-50/50' : 'scale-100'
+                }`}>
+                  <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream text-brand-700 border border-amber-200 inline-block">
+                      {currentTeaser.tag}
+                    </span>
+                    {(currentTeaser as any).restaurantHint && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100/80 text-amber-900 border border-amber-200 inline-block">
+                        ร้านแนะนำ: {(currentTeaser as any).restaurantHint}
+                      </span>
+                    )}
+                  </div>
+                  <h4 className="text-xl sm:text-2xl font-extrabold text-darkbrown font-thai leading-snug">
+                    {currentTeaser.name}
+                  </h4>
+                  <p className="text-xs text-stone-500 font-medium">
+                    งบประมาณโดยเฉลี่ย: <strong className="text-brand-600">{currentTeaser.price}</strong>
+                  </p>
+                </div>
+
+                {/* Teaser Actions */}
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleRollTeaser}
+                    disabled={isTeaserRolling}
+                    className="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-brand-600 hover:from-amber-600 hover:to-brand-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70"
+                  >
+                    <Sparkles className={`w-3.5 h-3.5 ${isTeaserRolling ? 'animate-spin' : ''}`} />
+                    <span>{isTeaserRolling ? 'กำลังหมุนสุ่มจาน...' : 'แตะเพื่อลองหมุนสุ่มจานนี้!'}</span>
+                  </button>
+
+                  <button
+                    onClick={() => handleTeaserSelect(currentTeaser.category)}
+                    className="py-3 px-4 rounded-2xl bg-white hover:bg-stone-50 text-darkbrown border border-amber-300 font-bold text-xs shadow-xs transition-all flex items-center gap-1 cursor-pointer shrink-0"
+                    title="ไปหมุนวงล้อเลือกร้านที่ขายเมนูนี้"
+                  >
+                    <span>สุ่มร้านเมนูนี้</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-brand-600" />
+                  </button>
+                </div>
+              </div>
+
             </div>
 
             {/* Right Column: Interactive Roulette Wheel & Bangsaen Highlights */}
@@ -749,71 +814,6 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                     </button>
                   </div>
                 )}
-              </div>
-              
-              {/* Interactive Food Roulette Teaser Widget */}
-              <div className="relative rounded-3xl p-5 bg-gradient-to-br from-amber-500/10 via-brand-50 to-cream border-2 border-amber-300/80 shadow-soft-xl space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-xs">
-                      <Sparkles className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="font-extrabold text-sm text-darkbrown font-thai">
-                        สุ่มไอเดียเมนูเด็ด (346 เมนูจาก 100 ร้าน)
-                      </h3>
-                      <p className="text-[11px] text-stone-500">
-                        เลือกดูจานที่อยากกินก่อน แล้วกดสุ่มร้านอาหารที่มีเมนูนี้ได้ทันที
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-brand-600 text-white font-bold uppercase tracking-wider">
-                    {BANGSAEN_DISHES_DATASET.length}+ Dishes
-                  </span>
-                </div>
-
-                {/* Animated Dish Reveal Box */}
-                <div className={`p-4 rounded-2xl bg-white border border-amber-200 shadow-soft text-center space-y-1.5 transition-all duration-300 ${
-                  isTeaserRolling ? 'scale-98 bg-amber-50/50' : 'scale-100'
-                }`}>
-                  <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream text-brand-700 border border-amber-200 inline-block">
-                      {currentTeaser.tag}
-                    </span>
-                    {(currentTeaser as any).restaurantHint && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100/80 text-amber-900 border border-amber-200 inline-block">
-                        ร้านแนะนำ: {(currentTeaser as any).restaurantHint}
-                      </span>
-                    )}
-                  </div>
-                  <h4 className="text-xl sm:text-2xl font-extrabold text-darkbrown font-thai leading-snug">
-                    {currentTeaser.name}
-                  </h4>
-                  <p className="text-xs text-stone-500 font-medium">
-                    งบประมาณโดยเฉลี่ย: <strong className="text-brand-600">{currentTeaser.price}</strong>
-                  </p>
-                </div>
-
-                {/* Teaser Actions */}
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleRollTeaser}
-                    disabled={isTeaserRolling}
-                    className="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-brand-600 hover:from-amber-600 hover:to-brand-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70"
-                  >
-                    <Sparkles className={`w-3.5 h-3.5 ${isTeaserRolling ? 'animate-spin' : ''}`} />
-                    <span>{isTeaserRolling ? 'กำลังหมุนสุ่มจาน...' : 'แตะเพื่อลองหมุนสุ่มจานนี้!'}</span>
-                  </button>
-
-                  <button
-                    onClick={() => handleTeaserSelect(currentTeaser.category)}
-                    className="py-3 px-4 rounded-2xl bg-white hover:bg-stone-50 text-darkbrown border border-amber-300 font-bold text-xs shadow-xs transition-all flex items-center gap-1 cursor-pointer shrink-0"
-                    title="ไปหมุนวงล้อเลือกร้านที่ขายเมนูนี้"
-                  >
-                    <span>สุ่มร้านเมนูนี้</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-brand-600" />
-                  </button>
-                </div>
               </div>
 
               {/* Auto-sliding Bangsaen Food Carousel */}
