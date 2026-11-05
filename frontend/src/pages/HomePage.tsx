@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Sparkles,
   SlidersHorizontal,
@@ -79,6 +80,24 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
   const [showWinnerModal, setShowWinnerModal] = useState<boolean>(false);
   const [copiedAddress, setCopiedAddress] = useState<boolean>(false);
   const wheelSectionRef = React.useRef<HTMLDivElement>(null);
+
+  // Lock body scroll and handle Esc key for Winner Modal
+  useEffect(() => {
+    if (!showWinnerModal) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowWinnerModal(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [showWinnerModal]);
 
   const handleToggleViewAll = () => {
     soundFX.playClick();
@@ -1298,8 +1317,8 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
       />
 
       {/* Homepage Winner Celebration Modal (Zero CLS & Keeps Hero Columns Permanently Aligned) */}
-      {showWinnerModal && selectedWinner && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/80 backdrop-blur-md animate-fadeIn">
+      {showWinnerModal && selectedWinner && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-stone-950/80 backdrop-blur-md animate-fadeIn overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-2xl relative border-2 border-brand-500 space-y-4 animate-scaleUp text-left">
             {/* Close Button */}
             <button
@@ -1422,7 +1441,8 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
             </div>
 
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
     </div>

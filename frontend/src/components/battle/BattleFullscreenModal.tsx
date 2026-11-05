@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import confetti from 'canvas-confetti';
 import {
   Swords,
@@ -66,16 +67,22 @@ export const BattleFullscreenModal: React.FC<BattleFullscreenModalProps> = ({
     }
   }, [isOpen, restaurants, pickNewPair]);
 
-  // Handle ESC key to exit
+  // Handle ESC key to exit and lock body scroll
   useEffect(() => {
     if (!isOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = originalOverflow;
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen || !battlePair) return null;
@@ -124,7 +131,7 @@ export const BattleFullscreenModal: React.FC<BattleFullscreenModalProps> = ({
     setTimeout(() => setCopiedAddress(false), 2000);
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 bg-stone-950/95 backdrop-blur-xl flex flex-col justify-between overflow-y-auto p-4 sm:p-6 lg:p-8 animate-fadeIn text-white select-none">
       
       {/* Top Arena Header Bar */}
@@ -465,6 +472,7 @@ export const BattleFullscreenModal: React.FC<BattleFullscreenModalProps> = ({
         )}
       </div>
 
-    </div>
+    </div>,
+    document.body
   );
 };
