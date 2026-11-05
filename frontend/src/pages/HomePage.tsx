@@ -385,29 +385,31 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-brand-100/50 via-amber-100/20 to-transparent blur-3xl -z-10 pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
             
             {/* Left Column: Headline & Interactive Filter Island */}
-            <div className="lg:col-span-6 space-y-4 sm:space-y-6 text-center lg:text-left">
+            <div className="lg:col-span-6 flex flex-col justify-between space-y-4 sm:space-y-6 text-center lg:text-left">
               
-              {/* Tagline Pill */}
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cream border border-orange-200 text-brand-700 text-xs md:text-sm font-bold shadow-xs">
-                <Sparkles className="w-4 h-4 text-brand-500 animate-pulse" />
-                <span>กินไรดี บางแสน? • รวม 100 ร้านเด็ดรอบ ม.บูรพา</span>
+              <div>
+                {/* Tagline Pill */}
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cream border border-orange-200 text-brand-700 text-xs md:text-sm font-bold shadow-xs mb-3 sm:mb-4">
+                  <Sparkles className="w-4 h-4 text-brand-500 animate-pulse" />
+                  <span>กินไรดี บางแสน? • รวม 100 ร้านเด็ดรอบ ม.บูรพา</span>
+                </div>
+
+                {/* Main Headline */}
+                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-darkbrown font-thai tracking-tight leading-tight">
+                  วันนี้กินอะไรดี? <br />
+                  <span className="bg-gradient-to-r from-brand-600 via-amber-500 to-brand-500 bg-clip-text text-transparent">
+                    ให้เราช่วยสุ่มมื้ออร่อยให้คุณ
+                  </span>
+                </h1>
+
+                {/* Subheadline */}
+                <p className="max-w-2xl mx-auto lg:mx-0 text-sm sm:text-base text-stone-600 leading-relaxed font-normal mt-3">
+                  เลิกเถียงกันในกลุ่ม สุ่มร้านเด็ดรอบหาดบางแสน หาดวอนนภา และรอบ ม.บูรพา พร้อมนำทาง Google Maps ทันที <span className="font-bold text-emerald-600">ใช้งานได้ทันที ไม่ต้องสมัครสมาชิกหรือ Login!</span>
+                </p>
               </div>
-
-              {/* Main Headline */}
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-darkbrown font-thai tracking-tight leading-tight">
-                วันนี้กินอะไรดี? <br />
-                <span className="bg-gradient-to-r from-brand-600 via-amber-500 to-brand-500 bg-clip-text text-transparent">
-                  ให้เราช่วยสุ่มมื้ออร่อยให้คุณ
-                </span>
-              </h1>
-
-              {/* Subheadline */}
-              <p className="max-w-2xl mx-auto lg:mx-0 text-sm sm:text-base text-stone-600 leading-relaxed font-normal">
-                เลิกเถียงกันในกลุ่ม สุ่มร้านเด็ดรอบหาดบางแสน หาดวอนนภา และรอบ ม.บูรพา พร้อมนำทาง Google Maps ทันที <span className="font-bold text-emerald-600">ใช้งานได้ทันที ไม่ต้องสมัครสมาชิกหรือ Login!</span>
-              </p>
 
               {/* Quick Filter & Spin Card (Hero Interactive Box) */}
               <div className="bg-white p-5 sm:p-6 rounded-3xl border border-orange-200/80 shadow-soft-lg text-left space-y-4">
@@ -436,54 +438,59 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                   </button>
                 </div>
 
-                {/* Quick Vehicle Selectors */}
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="font-bold text-stone-600 mr-1">การเดินทาง:</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundFX.playClick();
-                      setVehicle('walk');
-                    }}
-                    className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all ${
-                      filters.vehicle === 'walk'
-                        ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
-                    }`}
-                  >
-                    <Footprints className="w-3.5 h-3.5" />
-                    <span>เดินเท้า (ไม่เกิน 800 ม.)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundFX.playClick();
-                      setVehicle('bike');
-                    }}
-                    className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all ${
-                      filters.vehicle === 'bike'
-                        ? 'bg-brand-600 text-white shadow-xs'
-                        : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
-                    }`}
-                  >
-                    <Bike className="w-3.5 h-3.5" />
-                    <span>มอเตอร์ไซค์ (ไม่เกิน 3 กม.)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundFX.playClick();
-                      setVehicle('car');
-                    }}
-                    className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all ${
-                      filters.vehicle === 'car'
-                        ? 'bg-blue-600 text-white shadow-xs'
-                        : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
-                    }`}
-                  >
-                    <Car className="w-3.5 h-3.5" />
-                    <span>รถยนต์ (มีที่จอดรถ)</span>
-                  </button>
+                {/* Quick Vehicle Selectors - Stretched 3-Column Grid Flush to Right */}
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-stone-600">การเดินทาง:</span>
+                    <span className="text-[11px] text-stone-400 font-medium hidden sm:inline">กรองรัศมี & ที่จอดรถ</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playClick();
+                        setVehicle('walk');
+                      }}
+                      className={`py-2 px-1.5 sm:px-2 rounded-xl font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all text-center ${
+                        filters.vehicle === 'walk'
+                          ? 'bg-emerald-600 text-white shadow-xs'
+                          : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                      }`}
+                    >
+                      <Footprints className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">เดินเท้า (&le; 800 ม.)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playClick();
+                        setVehicle('bike');
+                      }}
+                      className={`py-2 px-1.5 sm:px-2 rounded-xl font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all text-center ${
+                        filters.vehicle === 'bike'
+                          ? 'bg-brand-600 text-white shadow-xs'
+                          : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                      }`}
+                    >
+                      <Bike className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">มอเตอร์ไซค์ (&le; 3 กม.)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playClick();
+                        setVehicle('car');
+                      }}
+                      className={`py-2 px-1.5 sm:px-2 rounded-xl font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all text-center ${
+                        filters.vehicle === 'car'
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                      }`}
+                    >
+                      <Car className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">รถยนต์ (มีที่จอดรถ)</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -570,47 +577,55 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                   </button>
                 </div>
 
-                {/* Quick Situation Shortcuts */}
-                <div className="pt-2 border-t border-stone-100 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-bold text-stone-500 flex items-center gap-1">
-                    <Zap className="w-3.5 h-3.5 text-brand-500" />
-                    <span>สุ่มด่วนตามฟีล:</span>
-                  </span>
-                  <button
-                    onClick={() => {
-                      soundFX.playClick();
-                      updateFilter('budget', 'under_100');
-                      updateFilter('distance', 1);
-                      updateFilter('category', 'all');
-                      handleSpinHome();
-                    }}
-                    className="px-2.5 py-1 rounded-xl bg-stone-50 hover:bg-brand-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all cursor-pointer"
-                  >
-                    พักเที่ยงรีบกิน (ไม่เกิน 100 ฿)
-                  </button>
-                  <button
-                    onClick={() => {
-                      soundFX.playClick();
-                      updateFilter('openNow', true);
-                      updateFilter('lateNight', true);
-                      updateFilter('budget', 'no_limit');
-                      handleSpinHome();
-                    }}
-                    className="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold transition-all flex items-center gap-1 shadow-2xs cursor-pointer"
-                  >
-                    <Moon className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>หิวรอบดึก (เปิดอยู่ตอนนี้)</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      soundFX.playClick();
-                      updateFilter('category', 'shabu-bbq');
-                      handleSpinHome();
-                    }}
-                    className="px-2.5 py-1 rounded-xl bg-stone-50 hover:bg-orange-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all cursor-pointer"
-                  >
-                    ก๊วนชาบู / หมูกระทะ
-                  </button>
+                {/* Quick Situation Shortcuts - Stretched 3-Column Grid Flush to Right */}
+                <div className="pt-2 border-t border-stone-100 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-stone-600 flex items-center gap-1">
+                      <Zap className="w-3.5 h-3.5 text-brand-500" />
+                      <span>สุ่มด่วนตามฟีล:</span>
+                    </span>
+                    <span className="text-[11px] text-stone-400 font-medium hidden sm:inline">แตะแล้วเริ่มสุ่มทันที</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playClick();
+                        updateFilter('budget', 'under_100');
+                        updateFilter('distance', 1);
+                        updateFilter('category', 'all');
+                        handleSpinHome();
+                      }}
+                      className="py-1.5 px-2 rounded-xl bg-stone-50 hover:bg-brand-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 text-center"
+                    >
+                      <span className="truncate">พักเที่ยงรีบกิน (&le; 100 ฿)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playClick();
+                        updateFilter('openNow', true);
+                        updateFilter('lateNight', true);
+                        updateFilter('budget', 'no_limit');
+                        handleSpinHome();
+                      }}
+                      className="py-1.5 px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold transition-all flex items-center justify-center gap-1 shadow-2xs cursor-pointer text-center"
+                    >
+                      <Moon className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                      <span className="truncate">หิวรอบดึก (เปิดอยู่)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playClick();
+                        updateFilter('category', 'shabu-bbq');
+                        handleSpinHome();
+                      }}
+                      className="py-1.5 px-2 rounded-xl bg-stone-50 hover:bg-orange-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 text-center"
+                    >
+                      <span className="truncate">ก๊วนชาบู / หมูกระทะ</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -682,7 +697,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
             </div>
 
             {/* Right Column: Interactive Roulette Wheel & Bangsaen Highlights */}
-            <div ref={wheelSectionRef} className="lg:col-span-6 space-y-4">
+            <div ref={wheelSectionRef} className="lg:col-span-6 flex flex-col justify-between space-y-4">
               
               {/* Feature: Live Interactive Bangsaen Wheel on HomePage */}
               <div className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-orange-200/90 shadow-soft-xl text-center space-y-3 relative overflow-hidden">
