@@ -30,6 +30,11 @@ import {
   ChevronUp,
   ChevronDown,
   X,
+  Navigation,
+  Copy,
+  Check,
+  RotateCw,
+  ExternalLink,
 } from 'lucide-react';
 import { Restaurant, Category } from '../types';
 import { api } from '../services/api';
@@ -37,6 +42,8 @@ import { RestaurantCard } from '../components/restaurant/RestaurantCard';
 import { soundFX } from '../services/sound';
 import { useFilter } from '../context/FilterContext';
 import { useLocation } from '../context/LocationContext';
+import { useHistory } from '../context/HistoryContext';
+import { SpinningWheel } from '../components/random/SpinningWheel';
 import { BANGSAEN_DISHES_DATASET } from '../data/bangsaenDishes';
 
 interface HomePageProps {
@@ -56,7 +63,16 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
   const [restaurantSort, setRestaurantSort] = useState<'recommended' | 'rating' | 'reviews' | 'budget'>('recommended');
   const restaurantSectionRef = React.useRef<HTMLDivElement>(null);
   const { filters, updateFilter, setVehicle } = useFilter();
-  const { location, requestGPS, setRadiusKm, selectPreset, distanceFromBangsaenKm } = useLocation();
+  const { location, requestGPS, setRadiusKm, selectPreset, distanceFromBangsaenKm, formatDistance } = useLocation();
+  const { addHistory } = useHistory();
+  const [candidates, setCandidates] = useState<Restaurant[]>([]);
+  const [candidateCount, setCandidateCount] = useState<number>(0);
+  const [selectedWinner, setSelectedWinner] = useState<Restaurant | null>(null);
+  const [isSpinning, setIsSpinning] = useState<boolean>(false);
+  const [hasRevealed, setHasRevealed] = useState<boolean>(false);
+  const [recentPlaceIds, setRecentPlaceIds] = useState<string[]>([]);
+  const [copiedAddress, setCopiedAddress] = useState<boolean>(false);
+  const wheelSectionRef = React.useRef<HTMLDivElement>(null);
 
   const handleToggleViewAll = () => {
     soundFX.playClick();
@@ -227,6 +243,111 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
     loadData();
   }, []);
 
+  // Compute 8 wheel candidates from the candidate pool
+  const wheelCandidates = React.useMemo(() => {
+    if (candidates.length === 0) return [];
+    if (!selectedWinner) return candidates.slice(0, 8);
+    const inFirst8 = candidates.slice(0, 8).some((c) => c.place_id === selectedWinner.place_id);
+    if (inFirst8) return candidates.slice(0, 8);
+    return [selectedWinner, ...candidates.filter((c) => c.place_id !== selectedWinner.place_id).slice(0, 7)];
+  }, [candidates, selectedWinner]);
+
+  // Load candidate pool for the live wheel whenever filters or location change
+  useEffect(() => {
+    let isCancelled = false;
+    async function loadCandidates() {
+      try {
+        const res = await api.restaurants.getAll({
+          category: filters.category,
+          budget: filters.budget,
+          minPrice: filters.minPrice,
+          maxPrice: filters.maxPrice,
+          distance: filters.distance,
+          minRating: filters.minRating,
+          openNow: filters.openNow,
+          hasParking: filters.hasParking,
+          popularOnly: filters.popularOnly,
+          lateNight: filters.lateNight,
+          lat: location.lat,
+          lng: location.lng,
+        });
+        if (!isCancelled && res.success) {
+          setCandidates(res.restaurants || []);
+          setCandidateCount(res.count || 0);
+        }
+      } catch {
+        if (!isCancelled && allRestaurants.length > 0) {
+          setCandidates(allRestaurants.slice(0, 8));
+          setCandidateCount(allRestaurants.length);
+        }
+      }
+    }
+    loadCandidates();
+    return () => {
+      isCancelled = true;
+    };
+  }, [filters, location.lat, location.lng, allRestaurants]);
+
+  // Live spin execution right on HomePage
+  const handleSpinHome = async () => {
+    if (isSpinning) return;
+    soundFX.playClick();
+
+    if (wheelSectionRef.current && window.innerWidth < 1024) {
+      wheelSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    try {
+      const res = await api.random.execute({
+        category: filters.category,
+        budget: filters.budget,
+        minPrice: filters.minPrice,
+        maxPrice: filters.maxPrice,
+        distance: filters.distance,
+        minRating: filters.minRating,
+        openNow: filters.openNow,
+        hasParking: filters.hasParking,
+        popularOnly: filters.popularOnly,
+        lateNight: filters.lateNight,
+        mode: filters.mode || 'fair',
+        excludePlaceIds: recentPlaceIds,
+        userLat: location.lat,
+        userLng: location.lng,
+      });
+
+      if (res.success && res.selected) {
+        setSelectedWinner(res.selected);
+        setIsSpinning(true);
+        setHasRevealed(false);
+        setRecentPlaceIds((prev) => [res.selected!.place_id, ...prev.slice(0, 5)]);
+      } else if (candidates.length > 0) {
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        setSelectedWinner(pick);
+        setIsSpinning(true);
+        setHasRevealed(false);
+      }
+    } catch {
+      if (candidates.length > 0) {
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        setSelectedWinner(pick);
+        setIsSpinning(true);
+        setHasRevealed(false);
+      }
+    }
+  };
+
+  const handleSpinEndHome = () => {
+    setIsSpinning(false);
+    setHasRevealed(true);
+    if (selectedWinner) {
+      addHistory(selectedWinner, filters.mode || 'fair', {
+        category: filters.category,
+        distance: filters.distance,
+        budget: filters.budget,
+      });
+    }
+  };
+
   const getCategoryIcon = (slug: string) => {
     switch (slug) {
       case 'thai': return Utensils;
@@ -264,10 +385,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-brand-100/50 via-amber-100/20 to-transparent blur-3xl -z-10 pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             
             {/* Left Column: Headline & Interactive Filter Island */}
-            <div className="lg:col-span-7 space-y-4 sm:space-y-6 text-center lg:text-left">
+            <div className="lg:col-span-6 space-y-4 sm:space-y-6 text-center lg:text-left">
               
               {/* Tagline Pill */}
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cream border border-orange-200 text-brand-700 text-xs md:text-sm font-bold shadow-xs">
@@ -420,11 +541,21 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                 {/* Direct Spin CTA Button */}
                 <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
                   <button
-                    onClick={handleStartRandom}
-                    className="w-full sm:flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-brand-600 via-amber-600 to-brand-700 hover:from-brand-700 hover:to-amber-700 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-brand-500/30 hover:scale-102 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    onClick={handleSpinHome}
+                    disabled={isSpinning}
+                    className="w-full sm:flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-brand-600 via-amber-600 to-brand-700 hover:from-brand-700 hover:to-amber-700 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-brand-500/30 hover:scale-102 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
-                    <Sparkles className="w-5 h-5 text-white" />
-                    <span>หมุนวงล้อสุ่มเลยทันที!</span>
+                    {isSpinning ? (
+                      <>
+                        <RotateCw className="w-5 h-5 animate-spin text-white" />
+                        <span>กำลังหมุนสุ่มร้าน...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-5 h-5 text-white" />
+                        <span>หมุนวงล้อสุ่มเลยทันที!</span>
+                      </>
+                    )}
                   </button>
 
                   <button
@@ -451,9 +582,9 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                       updateFilter('budget', 'under_100');
                       updateFilter('distance', 1);
                       updateFilter('category', 'all');
-                      setCurrentPage('random');
+                      handleSpinHome();
                     }}
-                    className="px-2.5 py-1 rounded-xl bg-stone-50 hover:bg-brand-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all"
+                    className="px-2.5 py-1 rounded-xl bg-stone-50 hover:bg-brand-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all cursor-pointer"
                   >
                     พักเที่ยงรีบกิน (ไม่เกิน 100 ฿)
                   </button>
@@ -463,9 +594,9 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                       updateFilter('openNow', true);
                       updateFilter('lateNight', true);
                       updateFilter('budget', 'no_limit');
-                      setCurrentPage('random');
+                      handleSpinHome();
                     }}
-                    className="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold transition-all flex items-center gap-1 shadow-2xs"
+                    className="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold transition-all flex items-center gap-1 shadow-2xs cursor-pointer"
                   >
                     <Moon className="w-3.5 h-3.5 text-indigo-600" />
                     <span>หิวรอบดึก (เปิดอยู่ตอนนี้)</span>
@@ -474,9 +605,9 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                     onClick={() => {
                       soundFX.playClick();
                       updateFilter('category', 'shabu-bbq');
-                      setCurrentPage('random');
+                      handleSpinHome();
                     }}
-                    className="px-2.5 py-1 rounded-xl bg-stone-50 hover:bg-orange-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all"
+                    className="px-2.5 py-1 rounded-xl bg-stone-50 hover:bg-orange-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all cursor-pointer"
                   >
                     ก๊วนชาบู / หมูกระทะ
                   </button>
@@ -485,8 +616,140 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
 
             </div>
 
-            {/* Right Column: Beautiful Food Photography Collage & Interactive Roulette Teaser */}
-            <div className="lg:col-span-5 space-y-4">
+            {/* Right Column: Interactive Roulette Wheel & Bangsaen Highlights */}
+            <div ref={wheelSectionRef} className="lg:col-span-6 space-y-4">
+              
+              {/* Feature: Live Interactive Bangsaen Wheel on HomePage */}
+              <div className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-orange-200/90 shadow-soft-xl text-center space-y-3 relative overflow-hidden">
+                {/* Station Header */}
+                <div className="flex items-center justify-between pb-3 border-b border-orange-100">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-600 via-amber-500 to-brand-500 text-white flex items-center justify-center shadow-xs">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div className="text-left">
+                      <h3 className="font-extrabold text-sm sm:text-base text-darkbrown font-thai">
+                        วงล้อสุ่มร้านเด็ดบางแสน
+                      </h3>
+                      <p className="text-[11px] text-stone-500">
+                        {candidateCount > 0
+                          ? `พบ ${candidateCount} ร้านตรงตัวกรอง (สุ่ม 8 ร้านตัวแทน)`
+                          : 'กำลังค้นหาร้านตามพิกัด...'}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs">
+                    สุ่มสดหน้าแรก
+                  </span>
+                </div>
+
+                {/* Spinning Wheel */}
+                <div className="flex justify-center -my-1">
+                  <SpinningWheel
+                    candidates={wheelCandidates.length > 0 ? wheelCandidates : (allRestaurants.length > 0 ? allRestaurants.slice(0, 8) : [])}
+                    selectedWinner={selectedWinner}
+                    isSpinning={isSpinning}
+                    onSpinStart={handleSpinHome}
+                    onSpinEnd={handleSpinEndHome}
+                  />
+                </div>
+
+                {/* Winner Reveal Card */}
+                {hasRevealed && selectedWinner ? (
+                  <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/70 border-2 border-brand-500 text-left space-y-3 animate-fadeIn shadow-md">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-brand-500 animate-ping" />
+                        <span className="text-xs font-extrabold text-brand-700 uppercase tracking-wide">
+                          ร้านที่คุณสุ่มได้!
+                        </span>
+                      </div>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white text-brand-700 border border-brand-200 shadow-2xs">
+                        {selectedWinner.category_name}
+                      </span>
+                    </div>
+
+                    <div className="flex items-start gap-3">
+                      <img
+                        src={selectedWinner.photo_url || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200&auto=format&fit=crop'}
+                        alt={selectedWinner.name}
+                        className="w-16 h-16 rounded-xl object-cover border border-amber-200 shadow-inner shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-extrabold text-base text-darkbrown truncate font-thai">
+                          {selectedWinner.name}
+                        </h4>
+                        <p className="text-xs text-stone-500 truncate mt-0.5">
+                          {selectedWinner.address}
+                        </p>
+                        <div className="flex items-center gap-3 mt-1.5 text-xs">
+                          <span className="font-bold text-darkbrown flex items-center gap-1">
+                            <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                            <span>{selectedWinner.rating.toFixed(1)}</span>
+                          </span>
+                          <span className="font-bold text-brand-600">
+                            {selectedWinner.verified_price_min
+                              ? `${selectedWinner.verified_price_min} - ${selectedWinner.verified_price_max} ฿`
+                              : 'งบสบายกระเป๋า'}
+                          </span>
+                          {selectedWinner.distance_km !== undefined && (
+                            <span className="text-stone-500">
+                              ห่าง {formatDistance(selectedWinner.distance_km)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Winner Actions */}
+                    <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-amber-200/60">
+                      <button
+                        type="button"
+                        onClick={() => onViewDetails(selectedWinner)}
+                        className="flex-1 py-2 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                      >
+                        <Utensils className="w-3.5 h-3.5" />
+                        <span>ดูเมนูเด็ด & รายละเอียด</span>
+                      </button>
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${selectedWinner.latitude},${selectedWinner.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="py-2 px-3 rounded-xl bg-white hover:bg-stone-50 text-darkbrown border border-amber-300 font-bold text-xs shadow-2xs flex items-center justify-center gap-1 transition-all"
+                      >
+                        <Navigation className="w-3.5 h-3.5 text-brand-600" />
+                        <span>นำทาง Maps</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const text = `${selectedWinner.name} ${selectedWinner.address}`;
+                          navigator.clipboard.writeText(text);
+                          setCopiedAddress(true);
+                          setTimeout(() => setCopiedAddress(false), 2000);
+                        }}
+                        className="py-2 px-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs flex items-center justify-center gap-1 transition-all cursor-pointer"
+                        title="คัดลอกที่อยู่ไปเรียกรถ Grab หรือ Bolt"
+                      >
+                        {copiedAddress ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-brand-600" />}
+                        <span>{copiedAddress ? 'คัดลอกแล้ว' : 'เรียกรถ'}</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between pt-1 text-xs text-stone-500">
+                    <span>แตะปุ่มส้มตรงกลาง หรือปุ่มหมุนวงล้อเพื่อเริ่มสุ่ม</span>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage('random')}
+                      className="text-brand-600 hover:underline font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>โหมดดวล VS เต็มจอ</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+              </div>
               
               {/* Interactive Food Roulette Teaser Widget */}
               <div className="relative rounded-3xl p-5 bg-gradient-to-br from-amber-500/10 via-brand-50 to-cream border-2 border-amber-300/80 shadow-soft-xl space-y-4">
