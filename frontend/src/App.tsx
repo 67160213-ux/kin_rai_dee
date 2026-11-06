@@ -132,10 +132,12 @@ const MainApp: React.FC = () => {
       <PWAInstallBanner />
 
       {/* Modals */}
-      <RestaurantDetailModal
-        restaurant={detailModalRestaurant}
-        onClose={() => setDetailModalRestaurant(null)}
-      />
+      {detailModalRestaurant && (
+        <RestaurantDetailModal
+          restaurant={detailModalRestaurant}
+          onClose={() => setDetailModalRestaurant(null)}
+        />
+      )}
     </div>
   );
 };

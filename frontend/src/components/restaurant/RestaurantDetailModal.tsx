@@ -41,8 +41,10 @@ export const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({ re
   const [isDishRolling, setIsDishRolling] = useState(false);
   const [showStoryModal, setShowStoryModal] = useState(false);
 
-  // Lock body scroll and close on Escape key
+  // Lock body scroll and close on Escape key only when restaurant is open
   useEffect(() => {
+    if (!restaurant) return;
+
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -54,9 +56,9 @@ export const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({ re
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = originalOverflow;
+      document.body.style.overflow = originalOverflow || '';
     };
-  }, [onClose]);
+  }, [restaurant, onClose]);
 
   const handleCopyAddress = () => {
     if (!restaurant) return;
