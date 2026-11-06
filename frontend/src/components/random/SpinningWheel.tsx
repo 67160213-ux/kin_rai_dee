@@ -63,6 +63,9 @@ export const SpinningWheel: React.FC<SpinningWheelProps> = ({
     ctx.save();
     ctx.rotate(angle);
 
+    const isCompact = numSegments > 10;
+    const isUltraCompact = numSegments >= 16;
+
     for (let i = 0; i < numSegments; i++) {
       const segStart = i * segmentAngle;
       const segEnd = segStart + segmentAngle;
@@ -74,7 +77,7 @@ export const SpinningWheel: React.FC<SpinningWheelProps> = ({
 
       ctx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
       ctx.fill();
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = isUltraCompact ? 1.5 : 2.5;
       ctx.strokeStyle = '#FFFFFF';
       ctx.stroke();
 
@@ -83,13 +86,16 @@ export const SpinningWheel: React.FC<SpinningWheelProps> = ({
       ctx.rotate(segStart + segmentAngle / 2);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 12.5px Prompt, sans-serif';
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-      ctx.shadowBlur = 4;
+      
+      const fontSize = isUltraCompact ? '9.5px' : isCompact ? '11px' : '12.5px';
+      ctx.font = `bold ${fontSize} Prompt, sans-serif`;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+      ctx.shadowBlur = isUltraCompact ? 2 : 4;
 
       let label = items[i];
-      if (label.length > 13) label = label.substring(0, 12) + '…';
-      ctx.fillText(label, radius - 22, 4.5);
+      const maxChars = isUltraCompact ? 11 : isCompact ? 12 : 13;
+      if (label.length > maxChars) label = label.substring(0, maxChars - 1) + '…';
+      ctx.fillText(label, radius - (isUltraCompact ? 16 : isCompact ? 18 : 22), isUltraCompact ? 3.5 : 4.5);
       ctx.restore();
     }
     ctx.restore();

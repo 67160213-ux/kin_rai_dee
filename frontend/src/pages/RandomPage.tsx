@@ -79,6 +79,7 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showAllCandidatesModal, setShowAllCandidatesModal] = useState(false);
   const [wheelSeed, setWheelSeed] = useState(0);
+  const [wheelSliceCount, setWheelSliceCount] = useState<8 | 16>(16);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [copiedAddressWinner, setCopiedAddressWinner] = useState(false);
 
@@ -163,10 +164,11 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
     };
   }, [filters, location.lat, location.lng]);
 
-  // Ensure selectedWinner is always within the wheel's candidate slice (Shuffleable)
+  // Ensure selectedWinner is always within the wheel's candidate slice (Shuffleable & up to wheelSliceCount)
   const wheelCandidates = useMemo(() => {
     if (candidates.length === 0) return [];
-    if (candidates.length <= 8) return candidates;
+    const targetSize = Math.min(candidates.length, wheelSliceCount);
+    if (candidates.length <= targetSize) return candidates;
 
     // Deterministic pseudo-random shuffle based on wheelSeed so it reshuffles on demand
     const shuffled = [...candidates];
@@ -177,11 +179,11 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
 
-    if (!selectedWinner) return shuffled.slice(0, 8);
-    const inFirst8 = shuffled.slice(0, 8).some((c) => c.place_id === selectedWinner.place_id);
-    if (inFirst8) return shuffled.slice(0, 8);
-    return [selectedWinner, ...shuffled.filter((c) => c.place_id !== selectedWinner.place_id).slice(0, 7)];
-  }, [candidates, selectedWinner, wheelSeed]);
+    if (!selectedWinner) return shuffled.slice(0, targetSize);
+    const inFirst = shuffled.slice(0, targetSize).some((c) => c.place_id === selectedWinner.place_id);
+    if (inFirst) return shuffled.slice(0, targetSize);
+    return [selectedWinner, ...shuffled.filter((c) => c.place_id !== selectedWinner.place_id).slice(0, targetSize - 1)];
+  }, [candidates, selectedWinner, wheelSeed, wheelSliceCount]);
 
   const handleShuffleWheel = () => {
     soundFX.playClick();
@@ -866,18 +868,54 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
             {matchCount > 8 && (
               <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-thai">
                 <span className="text-stone-500 font-medium">
-                  สุ่มจากทั้งหมด {matchCount} ร้านตรงตัวกรอง (แสดง 8 ร้านบนวงล้อ)
+                  สุ่มจากทั้งหมด {matchCount} ร้านตรงตัวกรอง (แสดง {Math.min(matchCount, wheelSliceCount)} ร้านบนวงล้อ)
                 </span>
+
+                {/* 8 / 16 Slice Toggle (Approach 3) */}
+                <div className="flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      setWheelSliceCount(8);
+                    }}
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold font-thai transition-all cursor-pointer ${
+                      wheelSliceCount === 8
+                        ? 'bg-white text-darkbrown shadow-2xs'
+                        : 'text-stone-500 hover:text-stone-800'
+                    }`}
+                    title="แสดง 8 ร้านบนวงล้อ"
+                  >
+                    8 ร้าน
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      setWheelSliceCount(16);
+                    }}
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold font-thai transition-all cursor-pointer ${
+                      wheelSliceCount === 16
+                        ? 'bg-brand-500 text-white shadow-2xs'
+                        : 'text-stone-500 hover:text-stone-800'
+                    }`}
+                    title="แสดง 16 ร้านบนวงล้อ (เต็มอิ่ม)"
+                  >
+                    16 ร้าน
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   onClick={handleShuffleWheel}
                   disabled={isSpinning}
                   className="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] flex items-center gap-1 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
-                  title="สลับสุ่ม 8 ร้านใหม่บนวงล้อจาก 97 ร้าน"
+                  title="สลับสุ่มร้านใหม่บนวงล้อจาก 97 ร้าน"
                 >
                   <Shuffle className="w-3 h-3 text-amber-700" />
                   <span>สลับร้านบนวงล้อ</span>
                 </button>
+
                 <button
                   type="button"
                   onClick={() => {

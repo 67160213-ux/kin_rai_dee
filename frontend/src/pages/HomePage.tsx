@@ -86,6 +86,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
   const [showFullscreenBattle, setShowFullscreenBattle] = useState<boolean>(false);
   const [showWinnerModal, setShowWinnerModal] = useState<boolean>(false);
   const [wheelSeed, setWheelSeed] = useState<number>(0);
+  const [wheelSliceCount, setWheelSliceCount] = useState<8 | 16>(16);
   const [showAllCandidatesModal, setShowAllCandidatesModal] = useState<boolean>(false);
   const [shareCardRestaurant, setShareCardRestaurant] = useState<Restaurant | null>(null);
   const [copiedAddress, setCopiedAddress] = useState<boolean>(false);
@@ -297,10 +298,11 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
     loadData();
   }, []);
 
-  // Compute 8 wheel candidates dynamically from the candidate pool (Shuffleable)
+  // Compute wheel candidates dynamically from the candidate pool (Shuffleable & up to wheelSliceCount)
   const wheelCandidates = React.useMemo(() => {
     if (candidates.length === 0) return [];
-    if (candidates.length <= 8) return candidates;
+    const targetSize = Math.min(candidates.length, wheelSliceCount);
+    if (candidates.length <= targetSize) return candidates;
 
     // Deterministic pseudo-random shuffle based on wheelSeed so it reshuffles on demand
     const shuffled = [...candidates];
@@ -311,11 +313,11 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
 
-    if (!selectedWinner) return shuffled.slice(0, 8);
-    const inFirst8 = shuffled.slice(0, 8).some((c) => c.place_id === selectedWinner.place_id);
-    if (inFirst8) return shuffled.slice(0, 8);
-    return [selectedWinner, ...shuffled.filter((c) => c.place_id !== selectedWinner.place_id).slice(0, 7)];
-  }, [candidates, selectedWinner, wheelSeed]);
+    if (!selectedWinner) return shuffled.slice(0, targetSize);
+    const inFirst = shuffled.slice(0, targetSize).some((c) => c.place_id === selectedWinner.place_id);
+    if (inFirst) return shuffled.slice(0, targetSize);
+    return [selectedWinner, ...shuffled.filter((c) => c.place_id !== selectedWinner.place_id).slice(0, targetSize - 1)];
+  }, [candidates, selectedWinner, wheelSeed, wheelSliceCount]);
 
   const handleShuffleWheel = () => {
     soundFX.playClick();
@@ -764,21 +766,55 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                       </h3>
                       <p className="text-[11px] text-stone-500 font-thai">
                         {candidateCount > 0
-                          ? `สุ่มจากทั้งหมด ${candidateCount} ร้านตรงตัวกรอง (แสดง 8 ร้านบนวงล้อ)`
+                          ? `สุ่มจากทั้งหมด ${candidateCount} ร้านตรงตัวกรอง (แสดง ${Math.min(candidateCount, wheelSliceCount)} ร้านบนวงล้อ)`
                           : 'กำลังค้นหาร้านตามพิกัด...'}
                       </p>
                     </div>
                   </div>
 
-                  {/* Approach 1 & 2 Action Pills */}
+                  {/* Approach 1, 2 & 3 Action Pills */}
                   {candidateCount > 0 && (
                     <div className="flex items-center gap-1.5 self-start sm:self-auto shrink-0 flex-wrap">
+                      {/* 8 / 16 Slice Toggle (Approach 3) */}
+                      <div className="flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFX.playClick();
+                            setWheelSliceCount(8);
+                          }}
+                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold font-thai transition-all cursor-pointer ${
+                            wheelSliceCount === 8
+                              ? 'bg-white text-darkbrown shadow-2xs'
+                              : 'text-stone-500 hover:text-stone-800'
+                          }`}
+                          title="แสดง 8 ร้านบนวงล้อ"
+                        >
+                          8 ร้าน
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFX.playClick();
+                            setWheelSliceCount(16);
+                          }}
+                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold font-thai transition-all cursor-pointer ${
+                            wheelSliceCount === 16
+                              ? 'bg-brand-500 text-white shadow-2xs'
+                              : 'text-stone-500 hover:text-stone-800'
+                          }`}
+                          title="แสดง 16 ร้านบนวงล้อ (เต็มอิ่ม)"
+                        >
+                          16 ร้าน
+                        </button>
+                      </div>
+
                       <button
                         type="button"
                         onClick={handleShuffleWheel}
                         disabled={isSpinning}
                         className="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] font-thai flex items-center gap-1 transition-all cursor-pointer active:scale-95 disabled:opacity-50 shadow-2xs"
-                        title="สลับสุ่ม 8 ร้านใหม่บนวงล้อจาก 97 ร้าน"
+                        title="สลับสุ่มร้านใหม่บนวงล้อจาก 97 ร้าน"
                       >
                         <Shuffle className="w-3 h-3 text-amber-700" />
                         <span>สลับร้านบนวงล้อ</span>
@@ -803,7 +839,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                 {/* Spinning Wheel */}
                 <div className="flex justify-center -my-1">
                   <SpinningWheel
-                    candidates={wheelCandidates.length > 0 ? wheelCandidates : (allRestaurants.length > 0 ? allRestaurants.slice(0, 8) : [])}
+                    candidates={wheelCandidates.length > 0 ? wheelCandidates : (allRestaurants.length > 0 ? allRestaurants.slice(0, wheelSliceCount) : [])}
                     selectedWinner={selectedWinner}
                     isSpinning={isSpinning}
                     onSpinStart={handleSpinHome}
