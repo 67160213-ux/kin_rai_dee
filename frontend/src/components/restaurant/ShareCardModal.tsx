@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import html2canvas from 'html2canvas';
 import {
   X,
@@ -38,6 +39,19 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   const [shared, setShared] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Close on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
 
   if (!restaurant) return null;
 
@@ -129,9 +143,9 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-darkbrown/80 backdrop-blur-md animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl relative border border-orange-100 space-y-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-stone-950/85 backdrop-blur-md animate-fadeIn overflow-y-auto">
+      <div className="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl relative border border-orange-100 space-y-4 my-auto animate-scaleUp text-left">
         
         {/* Modal Top Bar */}
         <div className="flex items-center justify-between pb-2 border-b border-stone-100">
@@ -326,7 +340,8 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

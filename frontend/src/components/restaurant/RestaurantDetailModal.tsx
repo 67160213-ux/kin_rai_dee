@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import confetti from 'canvas-confetti';
 import {
   X,
@@ -39,6 +40,23 @@ export const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({ re
   const [selectedDish, setSelectedDish] = useState<string | null>(null);
   const [isDishRolling, setIsDishRolling] = useState(false);
   const [showStoryModal, setShowStoryModal] = useState(false);
+
+  // Lock body scroll and close on Escape key
+  useEffect(() => {
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [onClose]);
 
   const handleCopyAddress = () => {
     if (!restaurant) return;
@@ -117,9 +135,9 @@ export const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({ re
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-darkbrown/70 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative border border-orange-100">
+  return createPortal(
+    <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-stone-950/80 backdrop-blur-md animate-fadeIn">
+      <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative border border-orange-100 text-left">
         
         {/* Modal Header Image */}
         <div className="relative aspect-[16/9] w-full bg-stone-100 overflow-hidden">
@@ -453,7 +471,8 @@ export const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({ re
           onClose={() => setShowStoryModal(false)}
         />
       )}
-    </div>
+    </div>,
+    document.body
   );
 };
 
