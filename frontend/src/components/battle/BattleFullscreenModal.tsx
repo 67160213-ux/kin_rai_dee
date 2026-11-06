@@ -18,6 +18,7 @@ import {
   Flame,
   ArrowRight,
   SlidersHorizontal,
+  Share2,
 } from 'lucide-react';
 import { Restaurant } from '../../types';
 import { soundFX } from '../../services/sound';
@@ -25,6 +26,7 @@ import { getSignatureDishes } from '../../services/dishService';
 import { useLocation } from '../../context/LocationContext';
 import { useHistory } from '../../context/HistoryContext';
 import { getGoogleMapsDirUrl } from '../../utils/mapUtils';
+import { ShareCardModal } from '../restaurant/ShareCardModal';
 
 interface BattleFullscreenModalProps {
   isOpen: boolean;
@@ -48,6 +50,7 @@ export const BattleFullscreenModal: React.FC<BattleFullscreenModalProps> = ({
   const [hasWon, setHasWon] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [isShuffling, setIsShuffling] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
 
   // Pick 2 random distinct restaurants from pool
   const pickNewPair = useCallback((pool: Restaurant[]): [Restaurant, Restaurant] | null => {
@@ -185,8 +188,8 @@ export const BattleFullscreenModal: React.FC<BattleFullscreenModalProps> = ({
               </span>
             </div>
 
-            {/* Duel Fighters Grid */}
-            <div className={`grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-14 transition-opacity duration-200 ${
+            {/* Duel Fighters Grid - Responsive for Mobile Landscape & Desktop */}
+            <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:gap-10 transition-opacity duration-200 ${
               isShuffling ? 'opacity-40 scale-98' : 'opacity-100 scale-100'
             }`}>
               
@@ -389,7 +392,7 @@ export const BattleFullscreenModal: React.FC<BattleFullscreenModalProps> = ({
             </div>
 
             {/* Victory Actions */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
               <a
                 href={getGoogleMapsDirUrl(selectedWinner)}
                 target="_blank"
@@ -407,6 +410,19 @@ export const BattleFullscreenModal: React.FC<BattleFullscreenModalProps> = ({
               >
                 {copiedAddress ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-amber-400" />}
                 <span>{copiedAddress ? 'คัดลอกที่อยู่แล้ว' : 'คัดลอกไปเรียกรถ'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.playClick();
+                  setShowShareModal(true);
+                }}
+                className="py-3 px-3 rounded-xl bg-purple-600/80 hover:bg-purple-600 text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                title="สร้างรูปการ์ดแชมเปี้ยนสำหรับแชร์ลง Instagram Story หรือ LINE"
+              >
+                <Share2 className="w-4 h-4 text-purple-200" />
+                <span>แชร์ลง IG / LINE</span>
               </button>
 
               <button
@@ -472,6 +488,14 @@ export const BattleFullscreenModal: React.FC<BattleFullscreenModalProps> = ({
           </div>
         )}
       </div>
+
+      {/* Share Card Modal for Instagram Story & LINE */}
+      {showShareModal && selectedWinner && (
+        <ShareCardModal
+          restaurant={selectedWinner}
+          onClose={() => setShowShareModal(false)}
+        />
+      )}
 
     </div>,
     document.body

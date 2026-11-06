@@ -38,6 +38,9 @@ import {
   ExternalLink,
   Swords,
   Trophy,
+  Loader2,
+  Share2,
+  Ban,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Restaurant, Category } from '../types';
@@ -50,6 +53,7 @@ import { useHistory } from '../context/HistoryContext';
 import { SpinningWheel } from '../components/random/SpinningWheel';
 import { BANGSAEN_DISHES_DATASET } from '../data/bangsaenDishes';
 import { BattleFullscreenModal } from '../components/battle/BattleFullscreenModal';
+import { ShareCardModal } from '../components/restaurant/ShareCardModal';
 import { getGoogleMapsDirUrl } from '../utils/mapUtils';
 
 interface HomePageProps {
@@ -69,7 +73,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
   const [restaurantSort, setRestaurantSort] = useState<'recommended' | 'rating' | 'reviews' | 'budget'>('recommended');
   const restaurantSectionRef = React.useRef<HTMLDivElement>(null);
   const { filters, updateFilter, setVehicle } = useFilter();
-  const { location, requestGPS, setRadiusKm, selectPreset, distanceFromBangsaenKm, formatDistance } = useLocation();
+  const { location, requestGPS, setRadiusKm, selectPreset, distanceFromBangsaenKm, formatDistance, gpsStatus } = useLocation();
   const { addHistory } = useHistory();
   const [candidates, setCandidates] = useState<Restaurant[]>([]);
   const [candidateCount, setCandidateCount] = useState<number>(0);
@@ -79,6 +83,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
   const [recentPlaceIds, setRecentPlaceIds] = useState<string[]>([]);
   const [showFullscreenBattle, setShowFullscreenBattle] = useState<boolean>(false);
   const [showWinnerModal, setShowWinnerModal] = useState<boolean>(false);
+  const [shareCardRestaurant, setShareCardRestaurant] = useState<Restaurant | null>(null);
   const [copiedAddress, setCopiedAddress] = useState<boolean>(false);
   const wheelSectionRef = React.useRef<HTMLDivElement>(null);
 
@@ -315,13 +320,16 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
   }, [filters, location.lat, location.lng, allRestaurants]);
 
   // Live spin execution right on HomePage
-  const handleSpinHome = async () => {
+  const handleSpinHome = async (overrideExcludeIds?: string[] | React.MouseEvent | unknown) => {
     if (isSpinning) return;
     soundFX.playClick();
 
     if (wheelSectionRef.current && window.innerWidth < 1024) {
       wheelSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
+
+    const actualExcludes = Array.isArray(overrideExcludeIds) ? overrideExcludeIds : undefined;
+    const currentExcludes = actualExcludes || recentPlaceIds;
 
     try {
       const res = await api.random.execute({
@@ -336,7 +344,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
         popularOnly: filters.popularOnly,
         lateNight: filters.lateNight,
         mode: filters.mode || 'fair',
-        excludePlaceIds: recentPlaceIds,
+        excludePlaceIds: currentExcludes,
         userLat: location.lat,
         userLng: location.lng,
       });
@@ -345,20 +353,38 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
         setSelectedWinner(res.selected);
         setIsSpinning(true);
         setHasRevealed(false);
-        setRecentPlaceIds((prev) => [res.selected!.place_id, ...prev.slice(0, 5)]);
+        setRecentPlaceIds((prev) => [res.selected!.place_id, ...prev.filter((id) => id !== res.selected!.place_id).slice(0, 9)]);
       } else if (candidates.length > 0) {
-        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        const eligible = candidates.filter((c) => !currentExcludes.includes(c.place_id));
+        const pool = eligible.length > 0 ? eligible : candidates;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
         setSelectedWinner(pick);
         setIsSpinning(true);
         setHasRevealed(false);
       }
     } catch {
       if (candidates.length > 0) {
-        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        const eligible = candidates.filter((c) => !currentExcludes.includes(c.place_id));
+        const pool = eligible.length > 0 ? eligible : candidates;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
         setSelectedWinner(pick);
         setIsSpinning(true);
         setHasRevealed(false);
       }
+    }
+  };
+
+  // 1-Click Re-spin with current winner excluded
+  const handleSpinExcludeCurrent = () => {
+    soundFX.playClick();
+    if (selectedWinner) {
+      const nextExcludes = [selectedWinner.place_id, ...recentPlaceIds.filter((id) => id !== selectedWinner.place_id)];
+      setRecentPlaceIds(nextExcludes);
+      setShowWinnerModal(false);
+      handleSpinHome(nextExcludes);
+    } else {
+      setShowWinnerModal(false);
+      handleSpinHome();
     }
   };
 
@@ -461,18 +487,33 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                   </div>
                   <button
                     type="button"
+                    disabled={gpsStatus === 'loading'}
                     onClick={() => {
                       soundFX.playClick();
                       requestGPS();
                     }}
-                    className={`px-3 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    className={`px-3 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-75 disabled:cursor-wait ${
                       location.isGPS
                         ? 'bg-emerald-600 text-white shadow-xs'
                         : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
                     }`}
                   >
-                    <LocateFixed className="w-3.5 h-3.5" />
-                    <span>{location.isGPS ? 'ใช้ตำแหน่งปัจจุบันอยู่' : 'อ้างอิงตำแหน่งปัจจุบัน (GPS)'}</span>
+                    {gpsStatus === 'loading' ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                        <span>กำลังดึงพิกัด GPS...</span>
+                      </>
+                    ) : location.isGPS ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>ใช้ตำแหน่งปัจจุบันอยู่</span>
+                      </>
+                    ) : (
+                      <>
+                        <LocateFixed className="w-3.5 h-3.5" />
+                        <span>อ้างอิงตำแหน่งปัจจุบัน (GPS)</span>
+                      </>
+                    )}
                   </button>
                 </div>
 
@@ -624,7 +665,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                     </span>
                     <span className="text-[11px] text-stone-400 font-medium hidden sm:inline">แตะแล้วเริ่มสุ่มทันที</span>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2">
+                  <div className="grid grid-cols-3 gap-1 sm:gap-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -634,9 +675,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                         updateFilter('category', 'all');
                         handleSpinHome();
                       }}
-                      className="py-1.5 px-2 rounded-xl bg-stone-50 hover:bg-brand-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 text-center"
+                      className="py-1.5 px-1 sm:px-2 rounded-xl bg-stone-50 hover:bg-brand-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 text-center"
+                      title="พักเที่ยงรีบกิน งบไม่เกิน 100 บาท รัศมี 1 กม."
                     >
-                      <span className="truncate">พักเที่ยงรีบกิน (&le; 100 ฿)</span>
+                      <span className="truncate text-[11px] sm:text-xs">พักเที่ยง (&le; 100 ฿)</span>
                     </button>
                     <button
                       type="button"
@@ -647,10 +689,11 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                         updateFilter('budget', 'no_limit');
                         handleSpinHome();
                       }}
-                      className="py-1.5 px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold transition-all flex items-center justify-center gap-1 shadow-2xs cursor-pointer text-center"
+                      className="py-1.5 px-1 sm:px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold transition-all flex items-center justify-center gap-1 shadow-2xs cursor-pointer text-center"
+                      title="หิวรอบดึก คัดกรองเฉพาะร้านที่เปิดอยู่ตอนนี้"
                     >
-                      <Moon className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                      <span className="truncate">หิวรอบดึก (เปิดอยู่)</span>
+                      <Moon className="w-3 h-3 text-indigo-600 shrink-0" />
+                      <span className="truncate text-[11px] sm:text-xs">หิวรอบดึก (เปิดอยู่)</span>
                     </button>
                     <button
                       type="button"
@@ -659,9 +702,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                         updateFilter('category', 'shabu-bbq');
                         handleSpinHome();
                       }}
-                      className="py-1.5 px-2 rounded-xl bg-stone-50 hover:bg-orange-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 text-center"
+                      className="py-1.5 px-1 sm:px-2 rounded-xl bg-stone-50 hover:bg-orange-50 hover:text-brand-700 border border-stone-200 text-stone-700 font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 text-center"
+                      title="ก๊วนเพื่อน ชาบู / หมูกระทะ / ปิ้งย่าง"
                     >
-                      <span className="truncate">ก๊วนชาบู / หมูกระทะ</span>
+                      <span className="truncate text-[11px] sm:text-xs">ชาบู / หมูกระทะ</span>
                     </button>
                   </div>
                 </div>
@@ -726,7 +770,16 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
-                        onClick={handleSpinHome}
+                        onClick={handleSpinExcludeCurrent}
+                        className="py-1.5 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold text-xs flex items-center gap-1 transition-all cursor-pointer active:scale-95"
+                        title="สุ่มใหม่โดยตัดร้านนี้ออกจากตัวเลือก"
+                      >
+                        <Ban className="w-3.5 h-3.5 text-rose-600" />
+                        <span className="hidden sm:inline">ไม่เอาร้านนี้</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSpinHome()}
                         className="py-1.5 px-3 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
                       >
                         <RotateCw className="w-3.5 h-3.5 text-brand-600" />
@@ -1386,13 +1439,13 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
               )}
             </div>
 
-            {/* Primary Navigation & Ride-Hailing CTAs */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            {/* Primary Navigation & Ride-Hailing CTAs & Share Card */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
               <a
                 href={getGoogleMapsDirUrl(selectedWinner)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5 transition-all text-center"
+                className="py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5 transition-all text-center"
               >
                 <Navigation className="w-4 h-4" />
                 <span>นำทาง Google Maps</span>
@@ -1406,44 +1459,77 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                   setCopiedAddress(true);
                   setTimeout(() => setCopiedAddress(false), 2000);
                 }}
-                className="py-3 px-4 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                className="py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 title="คัดลอกที่อยู่ไปเรียกรถ Grab หรือ Bolt"
               >
                 {copiedAddress ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-brand-600" />}
                 <span>{copiedAddress ? 'คัดลอกที่อยู่แล้ว' : 'คัดลอกไปเรียกรถ'}</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.playClick();
+                  setShareCardRestaurant(selectedWinner);
+                }}
+                className="py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                title="สร้างรูปการ์ดสวยงามสำหรับแชร์ลง Instagram Story หรือ LINE"
+              >
+                <Share2 className="w-4 h-4 text-purple-600" />
+                <span>แชร์ลง IG / LINE</span>
+              </button>
             </div>
 
-            {/* Secondary Actions: Detail Modal & Re-spin */}
-            <div className="pt-2 border-t border-stone-100 flex items-center justify-between gap-2 text-xs">
+            {/* Secondary Actions: Detail Modal, Exclude & Re-spin, Normal Re-spin */}
+            <div className="pt-2 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs">
               <button
                 type="button"
                 onClick={() => {
                   setShowWinnerModal(false);
                   onViewDetails(selectedWinner);
                 }}
-                className="py-2.5 px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-darkbrown font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="py-2 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-darkbrown font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Utensils className="w-3.5 h-3.5 text-brand-600" />
                 <span>ดูรายละเอียดร้าน & รีวิว</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setShowWinnerModal(false);
-                  handleSpinHome();
-                }}
-                className="py-2.5 px-4 rounded-xl bg-gradient-to-r from-brand-600 to-amber-500 hover:from-brand-700 hover:to-amber-600 text-white font-extrabold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-95"
-              >
-                <RotateCw className="w-3.5 h-3.5" />
-                <span>หมุนสุ่มใหม่อีกรอบ!</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSpinExcludeCurrent}
+                  className="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
+                  title="สุ่มใหม่โดยตัดร้านนี้ออกจากตัวเลือก"
+                >
+                  <Ban className="w-3.5 h-3.5 text-rose-600" />
+                  <span>สุ่มใหม่ (ไม่เอาร้านนี้)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowWinnerModal(false);
+                    handleSpinHome();
+                  }}
+                  className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-amber-500 hover:from-brand-700 hover:to-amber-600 text-white font-extrabold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-95"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                  <span>หมุนสุ่มใหม่อีกรอบ!</span>
+                </button>
+              </div>
             </div>
 
           </div>
         </div>,
         document.body
+      )}
+
+      {/* Share Card Modal for Instagram Story & LINE */}
+      {shareCardRestaurant && (
+        <ShareCardModal
+          restaurant={shareCardRestaurant}
+          onClose={() => setShareCardRestaurant(null)}
+        />
       )}
 
     </div>
