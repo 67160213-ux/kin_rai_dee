@@ -40,6 +40,7 @@ import {
   Trophy,
   Loader2,
   Share2,
+  Shuffle,
   Ban,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -771,11 +772,11 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                       <button
                         type="button"
                         onClick={handleSpinExcludeCurrent}
-                        className="py-1.5 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold text-xs flex items-center gap-1 transition-all cursor-pointer active:scale-95"
-                        title="สุ่มใหม่โดยตัดร้านนี้ออกจากตัวเลือก"
+                        className="py-1.5 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold text-xs flex items-center gap-1 transition-all cursor-pointer active:scale-95"
+                        title="สุ่มร้านอื่นโดยตัดร้านนี้ออกจากตัวเลือก"
                       >
-                        <Ban className="w-3.5 h-3.5 text-rose-600" />
-                        <span className="hidden sm:inline">ไม่เอาร้านนี้</span>
+                        <Shuffle className="w-3.5 h-3.5 text-amber-700" />
+                        <span className="hidden sm:inline">สุ่มร้านอื่น</span>
                       </button>
                       <button
                         type="button"
@@ -1481,28 +1482,28 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
             </div>
 
             {/* Secondary Actions: Detail Modal, Exclude & Re-spin, Normal Re-spin */}
-            <div className="pt-2 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="pt-2 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
               <button
                 type="button"
                 onClick={() => {
                   setShowWinnerModal(false);
                   onViewDetails(selectedWinner);
                 }}
-                className="py-2 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-darkbrown font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="py-2.5 px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-darkbrown font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer w-full sm:w-auto"
               >
                 <Utensils className="w-3.5 h-3.5 text-brand-600" />
                 <span>ดูรายละเอียดร้าน & รีวิว</span>
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={handleSpinExcludeCurrent}
-                  className="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
-                  title="สุ่มใหม่โดยตัดร้านนี้ออกจากตัวเลือก"
+                  className="py-2.5 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-95 text-center"
+                  title="สุ่มร้านใหม่โดยตัดร้านนี้ออกจากตัวเลือก"
                 >
-                  <Ban className="w-3.5 h-3.5 text-rose-600" />
-                  <span>สุ่มใหม่ (ไม่เอาร้านนี้)</span>
+                  <Shuffle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                  <span className="truncate">สุ่มร้านอื่น (ไม่เอาร้านนี้)</span>
                 </button>
 
                 <button
@@ -1511,10 +1512,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                     setShowWinnerModal(false);
                     handleSpinHome();
                   }}
-                  className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-amber-500 hover:from-brand-700 hover:to-amber-600 text-white font-extrabold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-95"
+                  className="py-2.5 px-4 rounded-xl bg-gradient-to-r from-brand-600 to-amber-500 hover:from-brand-700 hover:to-amber-600 text-white font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-95 text-center"
                 >
-                  <RotateCw className="w-3.5 h-3.5" />
-                  <span>หมุนสุ่มใหม่อีกรอบ!</span>
+                  <RotateCw className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">หมุนสุ่มใหม่อีกรอบ!</span>
                 </button>
               </div>
             </div>
