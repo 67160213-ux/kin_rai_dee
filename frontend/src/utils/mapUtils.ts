@@ -64,3 +64,4 @@ export const getGoogleMapsSearchUrl = (restaurant: Restaurant | { name: string; 
   const target = getCleanRestaurantSearchName(restaurant);
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(target)}`;
 };
+

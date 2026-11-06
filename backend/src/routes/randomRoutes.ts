@@ -8,39 +8,37 @@ const router = Router();
 // POST /api/random - Execute randomization
 router.post('/', optionalAuth, async (req: AuthRequest, res: Response) => {
   try {
-    const {
-      category = 'all',
-      budget = 'no_limit',
-      minPrice,
-      maxPrice,
-      distance = 5,
-      minRating = 0,
-      openNow = false,
-      hasParking = false,
-      popularOnly = false,
-      lateNight = false,
-      mode = 'fair',
-      userLat,
-      userLng,
-    } = req.body;
+    const rawCategory = req.body.category || 'all';
+    const rawBudget = req.body.budget || 'no_limit';
+    const rawMinPrice = req.body.minPrice ?? req.body.min_price;
+    const rawMaxPrice = req.body.maxPrice ?? req.body.max_price;
+    const rawDistance = req.body.distance ?? req.body.max_distance_km ?? 5;
+    const rawMinRating = req.body.minRating ?? req.body.min_rating ?? 0;
+    const rawOpenNow = req.body.openNow ?? req.body.open_now ?? false;
+    const rawHasParking = req.body.hasParking ?? req.body.has_parking ?? req.body.require_parking ?? (req.body.vehicle === 'car');
+    const rawPopularOnly = req.body.popularOnly ?? req.body.popular_only ?? false;
+    const rawLateNight = req.body.lateNight ?? req.body.late_night ?? false;
+    const rawMode = req.body.mode || 'fair';
+    const rawUserLat = req.body.userLat ?? req.body.user_lat ?? req.body.lat;
+    const rawUserLng = req.body.userLng ?? req.body.user_lng ?? req.body.lng;
 
     const rawExclude = req.body.excludePlaceIds || req.body.exclude_place_ids || [];
 
     const options: FilterOptions = {
-      category,
-      budget,
-      minPrice: minPrice !== undefined && minPrice !== '' ? Number(minPrice) : undefined,
-      maxPrice: maxPrice !== undefined && maxPrice !== '' ? Number(maxPrice) : undefined,
-      distance: Number(distance) || 5,
-      minRating: Number(minRating) || 0,
-      openNow: Boolean(openNow),
-      hasParking: Boolean(hasParking),
-      popularOnly: Boolean(popularOnly),
-      lateNight: Boolean(lateNight),
-      mode: mode === 'smart' ? 'smart' : 'fair',
+      category: rawCategory,
+      budget: rawBudget,
+      minPrice: rawMinPrice !== undefined && rawMinPrice !== '' ? Number(rawMinPrice) : undefined,
+      maxPrice: rawMaxPrice !== undefined && rawMaxPrice !== '' ? Number(rawMaxPrice) : undefined,
+      distance: Number(rawDistance) || 5,
+      minRating: Number(rawMinRating) || 0,
+      openNow: Boolean(rawOpenNow),
+      hasParking: Boolean(rawHasParking),
+      popularOnly: Boolean(rawPopularOnly),
+      lateNight: Boolean(rawLateNight),
+      mode: rawMode === 'smart' ? 'smart' : 'fair',
       excludePlaceIds: Array.isArray(rawExclude) ? rawExclude : [],
-      userLat: userLat ? Number(userLat) : 13.2849,
-      userLng: userLng ? Number(userLng) : 100.9234,
+      userLat: rawUserLat ? Number(rawUserLat) : 13.2849,
+      userLng: rawUserLng ? Number(rawUserLng) : 100.9234,
     };
 
     const userId = req.user?.user_id || null;
