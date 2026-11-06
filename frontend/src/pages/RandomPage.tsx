@@ -33,6 +33,7 @@ import {
   Compass,
   Swords,
   Edit2,
+  Shuffle,
 } from 'lucide-react';
 import { Restaurant, Category } from '../types';
 import { useFilter } from '../context/FilterContext';
@@ -77,6 +78,7 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
   const [showFilterPanel, setShowFilterPanel] = useState(true);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showAllCandidatesModal, setShowAllCandidatesModal] = useState(false);
+  const [wheelSeed, setWheelSeed] = useState(0);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [copiedAddressWinner, setCopiedAddressWinner] = useState(false);
 
@@ -161,14 +163,30 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
     };
   }, [filters, location.lat, location.lng]);
 
-  // Ensure selectedWinner is always within the wheel's candidate slice
+  // Ensure selectedWinner is always within the wheel's candidate slice (Shuffleable)
   const wheelCandidates = useMemo(() => {
     if (candidates.length === 0) return [];
-    if (!selectedWinner) return candidates.slice(0, 8);
-    const inFirst8 = candidates.slice(0, 8).some((c) => c.place_id === selectedWinner.place_id);
-    if (inFirst8) return candidates.slice(0, 8);
-    return [selectedWinner, ...candidates.filter((c) => c.place_id !== selectedWinner.place_id).slice(0, 7)];
-  }, [candidates, selectedWinner]);
+    if (candidates.length <= 8) return candidates;
+
+    // Deterministic pseudo-random shuffle based on wheelSeed so it reshuffles on demand
+    const shuffled = [...candidates];
+    let seed = (wheelSeed + 1) * 1664525 + 1013904223;
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      const j = Math.floor((Math.abs(seed) / 4294967296) * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    if (!selectedWinner) return shuffled.slice(0, 8);
+    const inFirst8 = shuffled.slice(0, 8).some((c) => c.place_id === selectedWinner.place_id);
+    if (inFirst8) return shuffled.slice(0, 8);
+    return [selectedWinner, ...shuffled.filter((c) => c.place_id !== selectedWinner.place_id).slice(0, 7)];
+  }, [candidates, selectedWinner, wheelSeed]);
+
+  const handleShuffleWheel = () => {
+    soundFX.playClick();
+    setWheelSeed((prev) => prev + 1);
+  };
 
   // Execute randomization spin with real GPS coordinates
   const handleSpin = async () => {
@@ -846,17 +864,27 @@ export const RandomPage: React.FC<RandomPageProps> = ({ setCurrentPage, onViewDe
                 : 'กำลังค้นหาร้านตามรัศมี...'}
             </p>
             {matchCount > 8 && (
-              <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-thai">
                 <span className="text-stone-500 font-medium">
-                  สุ่ม 8 ร้านตัวแทนจากทั้งหมด {matchCount} ร้าน
+                  สุ่มจากทั้งหมด {matchCount} ร้านตรงตัวกรอง (แสดง 8 ร้านบนวงล้อ)
                 </span>
+                <button
+                  type="button"
+                  onClick={handleShuffleWheel}
+                  disabled={isSpinning}
+                  className="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] flex items-center gap-1 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                  title="สลับสุ่ม 8 ร้านใหม่บนวงล้อจาก 97 ร้าน"
+                >
+                  <Shuffle className="w-3 h-3 text-amber-700" />
+                  <span>สลับร้านบนวงล้อ</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {
                     soundFX.playClick();
                     setShowAllCandidatesModal(true);
                   }}
-                  className="font-bold text-brand-600 hover:text-brand-700 underline flex items-center gap-1 ml-1"
+                  className="font-bold text-brand-600 hover:text-brand-700 underline flex items-center gap-1 ml-1 cursor-pointer"
                 >
                   <ListFilter className="w-3 h-3" />
                   <span>ดูรายชื่อทั้งหมด ({matchCount} ร้าน)</span>

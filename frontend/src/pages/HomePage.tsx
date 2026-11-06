@@ -42,6 +42,7 @@ import {
   Share2,
   Shuffle,
   Ban,
+  ListFilter,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Restaurant, Category } from '../types';
@@ -84,9 +85,30 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
   const [recentPlaceIds, setRecentPlaceIds] = useState<string[]>([]);
   const [showFullscreenBattle, setShowFullscreenBattle] = useState<boolean>(false);
   const [showWinnerModal, setShowWinnerModal] = useState<boolean>(false);
+  const [wheelSeed, setWheelSeed] = useState<number>(0);
+  const [showAllCandidatesModal, setShowAllCandidatesModal] = useState<boolean>(false);
   const [shareCardRestaurant, setShareCardRestaurant] = useState<Restaurant | null>(null);
   const [copiedAddress, setCopiedAddress] = useState<boolean>(false);
   const wheelSectionRef = React.useRef<HTMLDivElement>(null);
+
+  // Lock body scroll and handle Esc key for All Candidates Modal
+  useEffect(() => {
+    if (!showAllCandidatesModal) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowAllCandidatesModal(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showAllCandidatesModal]);
 
   // Lock body scroll and handle Esc key for Winner Modal
   useEffect(() => {
@@ -275,14 +297,30 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
     loadData();
   }, []);
 
-  // Compute 8 wheel candidates from the candidate pool
+  // Compute 8 wheel candidates dynamically from the candidate pool (Shuffleable)
   const wheelCandidates = React.useMemo(() => {
     if (candidates.length === 0) return [];
-    if (!selectedWinner) return candidates.slice(0, 8);
-    const inFirst8 = candidates.slice(0, 8).some((c) => c.place_id === selectedWinner.place_id);
-    if (inFirst8) return candidates.slice(0, 8);
-    return [selectedWinner, ...candidates.filter((c) => c.place_id !== selectedWinner.place_id).slice(0, 7)];
-  }, [candidates, selectedWinner]);
+    if (candidates.length <= 8) return candidates;
+
+    // Deterministic pseudo-random shuffle based on wheelSeed so it reshuffles on demand
+    const shuffled = [...candidates];
+    let seed = (wheelSeed + 1) * 1664525 + 1013904223;
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      const j = Math.floor((Math.abs(seed) / 4294967296) * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    if (!selectedWinner) return shuffled.slice(0, 8);
+    const inFirst8 = shuffled.slice(0, 8).some((c) => c.place_id === selectedWinner.place_id);
+    if (inFirst8) return shuffled.slice(0, 8);
+    return [selectedWinner, ...shuffled.filter((c) => c.place_id !== selectedWinner.place_id).slice(0, 7)];
+  }, [candidates, selectedWinner, wheelSeed]);
+
+  const handleShuffleWheel = () => {
+    soundFX.playClick();
+    setWheelSeed((prev) => prev + 1);
+  };
 
   // Load candidate pool for the live wheel whenever filters or location change
   useEffect(() => {
@@ -400,7 +438,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
         spread: 85,
         origin: { y: 0.45 },
       });
-    } catch {}
+    } catch { }
     if (selectedWinner) {
       addHistory(selectedWinner, filters.mode || 'fair', {
         category: filters.category,
@@ -447,13 +485,13 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-brand-100/50 via-amber-100/20 to-transparent blur-3xl -z-10 pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-          
+
           {/* Primary Row: Quick Filter Box (รูป 1 + Headline รวมอยู่ทางซ้ายอันเดียว) & Live Wheel Station (รูป 2) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-            
+
             {/* Left Column: Headline & Quick Filter Station */}
             <div className="lg:col-span-6 flex flex-col justify-start space-y-3 sm:space-y-4 text-center lg:text-left">
-              
+
               {/* Main Headline Block (Above the white box) */}
               <div className="space-y-2.5 sm:space-y-3">
                 {/* Tagline Pill */}
@@ -478,7 +516,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
 
               {/* Quick Filter & Spin Card (Hero Interactive Box) - White box starts right here */}
               <div className="bg-white p-5 sm:p-6 rounded-3xl border-2 border-orange-200/90 shadow-soft-xl text-left space-y-4 flex-1 flex flex-col justify-between">
-                
+
                 {/* Real location reference pill */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-100 text-xs">
                   <div className="flex items-center gap-1.5 text-stone-600">
@@ -493,11 +531,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                       soundFX.playClick();
                       requestGPS();
                     }}
-                    className={`px-3 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-75 disabled:cursor-wait ${
-                      location.isGPS
+                    className={`px-3 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-75 disabled:cursor-wait ${location.isGPS
                         ? 'bg-emerald-600 text-white shadow-xs'
                         : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
-                    }`}
+                      }`}
                   >
                     {gpsStatus === 'loading' ? (
                       <>
@@ -531,11 +568,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                         soundFX.playClick();
                         setVehicle('walk');
                       }}
-                      className={`py-2 px-1.5 sm:px-2 rounded-xl font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all text-center ${
-                        filters.vehicle === 'walk'
+                      className={`py-2 px-1.5 sm:px-2 rounded-xl font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all text-center ${filters.vehicle === 'walk'
                           ? 'bg-emerald-600 text-white shadow-xs'
                           : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
-                      }`}
+                        }`}
                     >
                       <Footprints className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">เดินเท้า (&le; 800 ม.)</span>
@@ -546,11 +582,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                         soundFX.playClick();
                         setVehicle('bike');
                       }}
-                      className={`py-2 px-1.5 sm:px-2 rounded-xl font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all text-center ${
-                        filters.vehicle === 'bike'
+                      className={`py-2 px-1.5 sm:px-2 rounded-xl font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all text-center ${filters.vehicle === 'bike'
                           ? 'bg-brand-600 text-white shadow-xs'
                           : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
-                      }`}
+                        }`}
                     >
                       <Bike className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">มอเตอร์ไซค์ (&le; 3 กม.)</span>
@@ -561,11 +596,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                         soundFX.playClick();
                         setVehicle('car');
                       }}
-                      className={`py-2 px-1.5 sm:px-2 rounded-xl font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all text-center ${
-                        filters.vehicle === 'car'
+                      className={`py-2 px-1.5 sm:px-2 rounded-xl font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all text-center ${filters.vehicle === 'car'
                           ? 'bg-blue-600 text-white shadow-xs'
                           : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
-                      }`}
+                        }`}
                     >
                       <Car className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">รถยนต์ (มีที่จอดรถ)</span>
@@ -715,29 +749,55 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
 
             {/* Right Column: Live Interactive Bangsaen Wheel (รูป 2) */}
             <div ref={wheelSectionRef} className="lg:col-span-6 flex flex-col">
-              
+
               {/* Feature: Live Interactive Bangsaen Wheel on HomePage */}
               <div className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-orange-200/90 shadow-soft-xl text-center flex-1 flex flex-col justify-between space-y-3 relative overflow-hidden">
                 {/* Station Header */}
-                <div className="flex items-center justify-between pb-3 border-b border-orange-100">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-orange-100 gap-2">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-600 via-amber-500 to-brand-500 text-white flex items-center justify-center shadow-xs">
+                    <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-600 via-amber-500 to-brand-500 text-white flex items-center justify-center shadow-xs shrink-0">
                       <Sparkles className="w-4 h-4" />
                     </div>
                     <div className="text-left">
                       <h3 className="font-extrabold text-sm sm:text-base text-darkbrown font-thai">
                         วงล้อสุ่มร้านเด็ดบางแสน
                       </h3>
-                      <p className="text-[11px] text-stone-500">
+                      <p className="text-[11px] text-stone-500 font-thai">
                         {candidateCount > 0
-                          ? `พบ ${candidateCount} ร้านตรงตัวกรอง (สุ่ม 8 ร้านตัวแทน)`
+                          ? `สุ่มจากทั้งหมด ${candidateCount} ร้านตรงตัวกรอง (แสดง 8 ร้านบนวงล้อ)`
                           : 'กำลังค้นหาร้านตามพิกัด...'}
                       </p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs">
-                    สุ่มสดหน้าแรก
-                  </span>
+
+                  {/* Approach 1 & 2 Action Pills */}
+                  {candidateCount > 0 && (
+                    <div className="flex items-center gap-1.5 self-start sm:self-auto shrink-0 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={handleShuffleWheel}
+                        disabled={isSpinning}
+                        className="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] font-thai flex items-center gap-1 transition-all cursor-pointer active:scale-95 disabled:opacity-50 shadow-2xs"
+                        title="สลับสุ่ม 8 ร้านใหม่บนวงล้อจาก 97 ร้าน"
+                      >
+                        <Shuffle className="w-3 h-3 text-amber-700" />
+                        <span>สลับร้านบนวงล้อ</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundFX.playClick();
+                          setShowAllCandidatesModal(true);
+                        }}
+                        className="px-2.5 py-1 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-[11px] font-thai flex items-center gap-1 transition-all cursor-pointer"
+                        title="เปิดดูรายชื่อร้านอาหารทั้งหมดที่ตรงตามตัวกรองนี้"
+                      >
+                        <ListFilter className="w-3 h-3 text-stone-600" />
+                        <span>ดูทั้ง {candidateCount} ร้าน</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Spinning Wheel */}
@@ -822,7 +882,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
 
           {/* Secondary Row: Dish Roulette Teaser Widget (Left) & Bangsaen Highlights (Right) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-            
+
             {/* Left Column: Interactive Food Roulette Teaser Widget */}
             <div className="lg:col-span-6 flex flex-col">
               <div className="relative rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-amber-500/10 via-brand-50 to-cream border-2 border-amber-300/80 shadow-soft-xl flex-1 flex flex-col justify-between space-y-4 text-left">
@@ -846,9 +906,8 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                 </div>
 
                 {/* Animated Dish Reveal Box */}
-                <div className={`p-4 sm:p-6 rounded-2xl bg-white border border-amber-200 shadow-soft text-center space-y-2 transition-all duration-300 my-auto ${
-                  isTeaserRolling ? 'scale-98 bg-amber-50/50' : 'scale-100'
-                }`}>
+                <div className={`p-4 sm:p-6 rounded-2xl bg-white border border-amber-200 shadow-soft text-center space-y-2 transition-all duration-300 my-auto ${isTeaserRolling ? 'scale-98 bg-amber-50/50' : 'scale-100'
+                  }`}>
                   <div className="flex items-center justify-center gap-1.5 flex-wrap">
                     <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream text-brand-700 border border-amber-200 inline-block">
                       {currentTeaser.tag}
@@ -905,11 +964,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                 {BANGSAEN_CAROUSEL_SLIDES.map((slide, idx) => (
                   <div
                     key={slide.id}
-                    className={`absolute inset-0 transition-all duration-700 ease-in-out ${
-                      idx === currentSlide
+                    className={`absolute inset-0 transition-all duration-700 ease-in-out ${idx === currentSlide
                         ? 'opacity-100 scale-100 z-10'
                         : 'opacity-0 scale-105 z-0 pointer-events-none'
-                    }`}
+                      }`}
                   >
                     <img
                       src={slide.image}
@@ -937,7 +995,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                       <p className="text-xs text-stone-200 line-clamp-1 leading-relaxed drop-shadow-xs">
                         {slide.description}
                       </p>
-                      
+
                       <div className="pt-1 flex items-center justify-between">
                         <button
                           onClick={() => {
@@ -961,11 +1019,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                                 soundFX.playClick();
                                 setCurrentSlide(dotIdx);
                               }}
-                              className={`transition-all duration-300 rounded-full cursor-pointer ${
-                                dotIdx === currentSlide
+                              className={`transition-all duration-300 rounded-full cursor-pointer ${dotIdx === currentSlide
                                   ? 'w-5 h-2 bg-amber-400'
                                   : 'w-2 h-2 bg-white/40 hover:bg-white'
-                              }`}
+                                }`}
                               title={`สไลด์ที่ ${dotIdx + 1}`}
                             />
                           ))}
@@ -1075,11 +1132,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
 
           <button
             onClick={handleToggleViewAll}
-            className={`text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition-all cursor-pointer group shrink-0 px-4 py-2 rounded-2xl ${
-              isViewingAll
+            className={`text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition-all cursor-pointer group shrink-0 px-4 py-2 rounded-2xl ${isViewingAll
                 ? 'bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200'
                 : 'text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200/60'
-            }`}
+              }`}
             title={isViewingAll ? 'ย่อเหลือ 6 ร้านแนะนำ' : 'เปิดดูร้านอาหารทั้งหมดเป็นรายร้าน'}
           >
             <span>{isViewingAll ? 'ย่อเหลือ 6 ร้านแนะนำ' : `ดูร้านทั้งหมด (${allRestaurants.length || 100} ร้าน)`}</span>
@@ -1141,11 +1197,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                   soundFX.playClick();
                   setRestaurantCategory('all');
                 }}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer ${
-                  restaurantCategory === 'all'
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer ${restaurantCategory === 'all'
                     ? 'bg-brand-600 text-white shadow-xs'
                     : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
-                }`}
+                  }`}
               >
                 ทั้งหมด ({allRestaurants.length || 100})
               </button>
@@ -1156,11 +1211,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                     soundFX.playClick();
                     setRestaurantCategory(c.category_slug);
                   }}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer ${
-                    restaurantCategory === c.category_slug
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer ${restaurantCategory === c.category_slug
                       ? 'bg-brand-600 text-white shadow-xs'
                       : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
-                  }`}
+                    }`}
                 >
                   {c.category_name.split('/')[0]}
                 </button>
@@ -1408,7 +1462,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-darkbrown/85 via-transparent to-transparent pointer-events-none" />
-              
+
               <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-xs font-bold">
                 {selectedWinner.category_name}
               </div>
@@ -1531,6 +1585,93 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onViewDetail
           restaurant={shareCardRestaurant}
           onClose={() => setShareCardRestaurant(null)}
         />
+      )}
+
+      {/* All Candidates Modal (Transparency & Approach 1) */}
+      {showAllCandidatesModal && createPortal(
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4 bg-stone-950/85 backdrop-blur-md animate-fadeIn overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl relative border border-orange-100 my-auto animate-scaleUp text-left">
+            {/* Header */}
+            <div className="p-4 sm:p-5 border-b border-stone-100 flex items-start justify-between">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-base sm:text-lg font-extrabold text-darkbrown font-thai">
+                    ร้านอาหารที่ตรงตามเงื่อนไขทั้งหมด ({candidates.length} ร้าน)
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold font-thai">
+                    สุ่มจากทั้งหมด 100%
+                  </span>
+                </div>
+                <p className="text-xs text-stone-500 font-thai mt-1">
+                  ทุกร้านในรายชื่อนี้มีสิทธิ์ถูกสุ่มติดเท่าเทียมกัน (วงล้อด้านหน้าจะดึง 8 ร้านมาเป็นภาพแอนิเมชัน)
+                </p>
+              </div>
+              <button
+                onClick={() => setShowAllCandidatesModal(false)}
+                className="p-1.5 rounded-full hover:bg-stone-100 text-stone-500 transition-colors shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* List */}
+            <div className="p-3 sm:p-4 overflow-y-auto space-y-2 flex-1 divide-y divide-stone-100">
+              {candidates.map((c, i) => (
+                <div
+                  key={c.restaurant_id || c.place_id}
+                  onClick={() => {
+                    setShowAllCandidatesModal(false);
+                    onViewDetails(c);
+                  }}
+                  className="pt-2.5 first:pt-0 flex items-center justify-between gap-3 p-2 rounded-2xl hover:bg-orange-50/60 cursor-pointer transition-colors group"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-6 h-6 rounded-full bg-orange-100 text-brand-700 font-extrabold text-xs flex items-center justify-center shrink-0">
+                      {i + 1}
+                    </span>
+                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-stone-100 shrink-0 border border-stone-200">
+                      <img
+                        src={c.photo_url || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=100&auto=format&fit=crop'}
+                        alt={c.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-darkbrown font-thai truncate group-hover:text-brand-600 transition-colors">
+                        {c.name}
+                      </p>
+                      <p className="text-xs text-stone-500 truncate">
+                        {c.category_name} • ห่าง {c.distance_km ? `${c.distance_km.toFixed(1)} กม.` : 'บางแสน'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <div className="flex items-center gap-1 text-xs font-bold text-amber-500 justify-end">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                      <span>{c.rating.toFixed(1)}</span>
+                    </div>
+                    <span className="text-[11px] text-stone-500 font-medium block">
+                      {c.verified_price_min ? `${c.verified_price_min}-${c.verified_price_max} ฿` : '฿ ตามสั่ง'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Footer */}
+            <div className="p-3.5 sm:p-4 border-t border-stone-100 bg-stone-50 rounded-b-3xl flex justify-between items-center text-xs">
+              <span className="text-stone-500 font-medium">แตะที่ร้านเพื่อดูเมนูแนะนำและนำทาง</span>
+              <button
+                onClick={() => setShowAllCandidatesModal(false)}
+                className="px-5 py-2 rounded-xl bg-darkbrown hover:bg-stone-800 text-white font-bold cursor-pointer"
+              >
+                ปิดหน้าต่าง
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
 
     </div>
